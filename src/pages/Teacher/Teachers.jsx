@@ -9,6 +9,7 @@ import api from "../../services/axios";
 import TeacherShowModal from "./TeacherShowModal";
 
 const MIN_AGE = 16; // o'qituvchining eng kichik yoshi
+const USERNAME_REGEX = /^[a-z0-9._]{3,30}$/;
 
 function getPhotoUrl(photo) {
   if (!photo) return null;
@@ -17,11 +18,31 @@ function getPhotoUrl(photo) {
   return `${base}${photo}`;
 }
 
-// Telefonni +998... ko'rinishiga keltiradi (login aniq moslikni qidiradi)
+// Telefonni +998... ko'rinishiga keltiradi
 function normalizePhone(value) {
   const v = (value || "").trim().replace(/\s+/g, "");
   if (!v) return v;
   return v.startsWith("+") ? v : `+${v}`;
+}
+
+// Loginni saqlash shakliga keltiradi
+function normalizeUsername(value) {
+  return (value || "").trim().toLowerCase();
+}
+
+// FIO'dan login taklifi: kichik lotin, bo'shliq -> _
+function suggestUsername(fullName) {
+  const map = { "o'": "o", "g'": "g", "ʻ": "", "ʼ": "", "'": "", "`": "" };
+  let s = (fullName || "").toLowerCase();
+  Object.entries(map).forEach(([k, v]) => {
+    s = s.split(k).join(v);
+  });
+  s = s
+    .replace(/\s+/g, "_")
+    .replace(/[^a-z0-9._]/g, "")
+    .replace(/_+/g, "_")
+    .replace(/^_+|_+$/g, "");
+  return s.slice(0, 30);
 }
 
 // Tug'ilgan sanadan yosh
@@ -55,8 +76,12 @@ function validateBirthDate(value) {
   return null;
 }
 
+const USERNAME_RULE =
+  "Login 3-30 ta belgi bo'lishi kerak: kichik lotin harf, raqam, _ va .";
+
 const emptyForm = {
   full_name: "",
+  username: "",
   birth_date: "",
   password: "",
   phone: "",
@@ -83,6 +108,8 @@ export default function TeachersPage() {
   const [tempSelectedGroups, setTempSelectedGroups] = useState([]);
   const [photoPreview, setPhotoPreview] = useState(null);
   const [loading, setLoading] = useState(false);
+  // Login qo'lda tahrirlangan bo'lsa, FIO'dan avtomatik taklif qilinmaydi
+  const [usernameTouched, setUsernameTouched] = useState(false);
   const fileRef = useRef();
 
   const [form, setForm] = useState(emptyForm);
@@ -90,7 +117,7 @@ export default function TeachersPage() {
   const itemsPerPage = 10;
 
   const filteredTeachers = teachers.filter((t) =>
-    `${t.full_name || ""} ${t.phone || ""}`
+    `${t.full_name || ""} ${t.username || ""} ${t.phone || ""}`
       .toLowerCase()
       .includes(search.toLowerCase()),
   );
@@ -165,8 +192,10 @@ export default function TeachersPage() {
   function openEditDrawer(teacher) {
     setIsEditMode(true);
     setEditingTeacherId(teacher.id);
+    setUsernameTouched(true); // tahrirlashda mavjud login o'zgarib ketmasin
     setForm({
       full_name: teacher.full_name || "",
+      username: teacher.username || "",
       birth_date: teacher.birth_date ? teacher.birth_date.slice(0, 10) : "",
       password: "",
       phone: teacher.phone || "",
@@ -198,8 +227,13 @@ export default function TeachersPage() {
   }
 
   async function handleUpdate() {
-    if (!form.full_name || !form.phone) {
+    const username = normalizeUsername(form.username);
+    if (!form.full_name || !form.phone || !username) {
       alert("Iltimos, majburiy maydonlarni to'ldiring");
+      return;
+    }
+    if (!USERNAME_REGEX.test(username)) {
+      alert(USERNAME_RULE);
       return;
     }
     const birthError = validateBirthDate(form.birth_date);
@@ -216,6 +250,7 @@ export default function TeachersPage() {
     try {
       const formData = new FormData();
       formData.append("full_name", form.full_name);
+      formData.append("username", username);
       formData.append("phone", normalizePhone(form.phone));
       formData.append("address", form.address);
       if (form.birth_date) formData.append("birth_date", form.birth_date);
@@ -241,7 +276,7 @@ export default function TeachersPage() {
           ? msg.join("\n")
           : msg
         : error.response?.status === 409
-          ? "Bu telefon raqam allaqachon ro'yxatda bor"
+          ? "Bu telefon raqam yoki login allaqachon ro'yxatda bor"
           : "Xatolik yuz berdi";
       alert(errorMsg);
     } finally {
@@ -258,6 +293,19 @@ export default function TeachersPage() {
 
   function handleFormChange(e) {
     const { name, value } = e.target;
+    if (name === "username") {
+      setUsernameTouched(true);
+      setForm((prev) => ({ ...prev, username: value.toLowerCase() }));
+      return;
+    }
+    if (name === "full_name") {
+      setForm((prev) => ({
+        ...prev,
+        full_name: value,
+        ...(usernameTouched ? {} : { username: suggestUsername(value) }),
+      }));
+      return;
+    }
     setForm((prev) => ({ ...prev, [name]: value }));
   }
 
@@ -326,6 +374,7 @@ export default function TeachersPage() {
     setPhotoPreview(null);
     setIsEditMode(false);
     setEditingTeacherId(null);
+    setUsernameTouched(false);
   }
 
   async function handleSubmit() {
@@ -333,8 +382,13 @@ export default function TeachersPage() {
       alert("Avval filialni tanlang");
       return;
     }
-    if (!form.full_name || !form.phone || !form.password || form.password.length < 6) {
-      alert("Ism, telefon va parol (kamida 6 belgi) majburiy");
+    const username = normalizeUsername(form.username);
+    if (!form.full_name || !form.phone || !username || !form.password || form.password.length < 6) {
+      alert("Ism, login, telefon va parol (kamida 6 belgi) majburiy");
+      return;
+    }
+    if (!USERNAME_REGEX.test(username)) {
+      alert(USERNAME_RULE);
       return;
     }
     const birthError = validateBirthDate(form.birth_date);
@@ -347,6 +401,7 @@ export default function TeachersPage() {
     try {
       const formData = new FormData();
       formData.append("full_name", form.full_name);
+      formData.append("username", username);
       formData.append("phone", normalizePhone(form.phone));
       formData.append("password", form.password);
       formData.append("address", form.address);
@@ -373,7 +428,7 @@ export default function TeachersPage() {
           ? msg.join("\n")
           : msg
         : error.response?.status === 409
-          ? "Bu telefon raqam allaqachon ro'yxatda bor"
+          ? "Bu telefon raqam yoki login allaqachon ro'yxatda bor"
           : "Xatolik yuz berdi";
       alert(errorMsg);
     } finally {
@@ -421,8 +476,8 @@ export default function TeachersPage() {
       <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-gray-100 dark:border-slate-800 overflow-hidden">
         <div className="overflow-x-auto">
           {/* Header */}
-          <div className="flex items-center px-4 py-3.5 bg-[#f0f4ff]/60 border-b border-gray-100 min-w-[950px]">
-            {["Nomi", "Guruh", "Telefon raqam", "Yosh", "Manzil", "Amallar"].map((label, i) => (
+          <div className="flex items-center px-4 py-3.5 bg-[#f0f4ff]/60 border-b border-gray-100 min-w-[1100px]">
+            {["Nomi", "Login", "Guruh", "Telefon raqam", "Yosh", "Manzil", "Amallar"].map((label, i) => (
               <div key={i} className="flex-1 px-1">
                 <span className="text-xs font-semibold text-[#1f39a1]/60 uppercase tracking-wide">
                   {label}
@@ -443,7 +498,7 @@ export default function TeachersPage() {
                 <div
                   key={t.id ?? i}
                   className="flex items-center px-4 py-3.5 border-b border-gray-50
-                hover:bg-[#f0f4ff]/30 transition-all duration-300 min-w-[950px]"
+                hover:bg-[#f0f4ff]/30 transition-all duration-300 min-w-[1100px]"
                 >
                   {/* 1. Nomi */}
                   <div className="flex-1 px-1 flex items-center gap-2.5">
@@ -468,7 +523,12 @@ export default function TeachersPage() {
                     </div>
                   </div>
 
-                  {/* 2. Guruh */}
+                  {/* 2. Login */}
+                  <div className="flex-1 px-1">
+                    <span className="text-sm font-mono text-[#4a5568]">{t.username || "—"}</span>
+                  </div>
+
+                  {/* 3. Guruh */}
                   <div className="flex-1 px-1 flex flex-wrap gap-1 items-center">
                     {t.groups?.slice(0, 2).map((g) => (
                       <span
@@ -488,22 +548,22 @@ export default function TeachersPage() {
                     )}
                   </div>
 
-                  {/* 3. Telefon */}
+                  {/* 4. Telefon */}
                   <div className="flex-1 px-1">
                     <span className="text-sm text-[#4a5568]">{t.phone || "—"}</span>
                   </div>
 
-                  {/* 4. Yosh */}
+                  {/* 5. Yosh */}
                   <div className="flex-1 px-1">
                     <span className="text-sm text-[#4a5568]">{age !== null ? age : "—"}</span>
                   </div>
 
-                  {/* 5. Manzil */}
+                  {/* 6. Manzil */}
                   <div className="flex-1 px-1">
                     <span className="text-sm text-[#4a5568]">{t.address || "—"}</span>
                   </div>
 
-                  {/* 6. Amallar */}
+                  {/* 7. Amallar */}
                   <div className="flex-1 px-1 flex items-center gap-1">
                     <button
                       onClick={() => setShowTeacher(t)}
@@ -651,6 +711,27 @@ export default function TeachersPage() {
               placeholder="Ma'lumotni kiriting"
               className={inputCls}
             />
+          </div>
+
+          {/* Login */}
+          <div>
+            <label className="text-sm font-medium text-gray-700 mb-1 block">
+              Login *
+            </label>
+            <input
+              type="text"
+              name="username"
+              value={form.username}
+              onChange={handleFormChange}
+              autoComplete="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              placeholder="masalan: ali_valiyev"
+              className={inputCls}
+            />
+            <p className="text-xs text-gray-400 mt-1">
+              3-30 belgi: kichik lotin harf, raqam, _ va . Tizimga shu login bilan kiriladi.
+            </p>
           </div>
 
           {/* Telefon */}
