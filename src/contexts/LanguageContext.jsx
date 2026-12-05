@@ -23,6 +23,12 @@ const translations = {
     days_left: "Qolgan kunlar",
     renew_sub: "Obunani yangilash",
     sub_warning: "Obuna muddati tugashiga 5 kun qoldi",
+
+    branches: "Filiallar",
+    branches_overview: "Filiallar bo'yicha statistika",
+    branches_view_all: "Hammasini ko'rish →",
+    branches_empty: "Filiallar topilmadi",
+    branch_code: "kod",
     
     // Dashboard
     stats_groups: "Guruhlar",
@@ -111,6 +117,12 @@ const translations = {
     // Navbar
     greeting: "Hello, {name}!",
     welcome: "Welcome to EduCRM platform!",
+
+    branches: "Branches",
+    branches_overview: "Statistics by branch",
+    branches_view_all: "View all →",
+    branches_empty: "No branches found",
+    branch_code: "code",
     
     // Sidebar
     main: "Main",
@@ -215,6 +227,12 @@ const translations = {
     // Navbar
     greeting: "Здравствуйте, {name}!",
     welcome: "Добро пожаловать на платформу EduCRM!",
+
+    branches: "Филиалы",
+    branches_overview: "Статистика по филиалам",
+    branches_view_all: "Показать все →",
+    branches_empty: "Филиалы не найдены",
+    branch_code: "код",
     
     // Sidebar
     main: "Главная",

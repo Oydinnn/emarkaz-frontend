@@ -35,13 +35,26 @@ function formatDate(iso) {
   });
 }
 
+function calcAge(birthDate) {
+  if (!birthDate) return null;
+  const b = new Date(birthDate);
+  if (isNaN(b.getTime())) return null;
+  const now = new Date();
+  let age = now.getFullYear() - b.getFullYear();
+  const m = now.getMonth() - b.getMonth();
+  if (m < 0 || (m === 0 && now.getDate() < b.getDate())) age--;
+  return age >= 0 ? age : null;
+}
+
 export default function TeacherShowModal({ teacher, onClose, onEdit }) {
-  const data =  teacher;
+  const data = teacher;
   const av = data
     ? AVATAR_COLORS[data.id % AVATAR_COLORS.length]
     : AVATAR_COLORS[0];
 
   if (!teacher) return null;
+
+  const age = calcAge(data.birth_date);
 
   return (
     <div
@@ -86,75 +99,73 @@ export default function TeacherShowModal({ teacher, onClose, onEdit }) {
 
         {/* Body */}
         <div className="p-6 space-y-6 overflow-y-auto flex-1">
-          { data ? (
-            <>
-              {/* Info cards */}
-              <div className="grid grid-cols-2 gap-4">
-                <div className="bg-gray-50 rounded-xl p-4">
-                  <p className="text-xs text-gray-400 mb-1">Telefon</p>
-                  <p className="font-semibold text-[#4a5568]">
-                    {data.phone || "—"}
-                  </p>
-                </div>
-
-                <div className="bg-gray-50 rounded-xl p-4">
-                  <p className="text-xs text-gray-400 mb-1">Status</p>
-                  <p
-                    className={`font-bold text-[15px] ${
-                      (data.status || "active").toLowerCase() === "active"
-                        ? "text-[#22c55e] drop-shadow-[0_0_8px_rgba(34,197,94,0.6)]"
-                        : "text-gray-500"
-                    }`}
-                  >
-                    {data.status || "active"}
-                  </p>
-                </div>
-
-                <div className="bg-gray-50 rounded-xl p-4">
-                  <p className="text-xs text-gray-400 mb-1">Ro'yxatga olingan</p>
-                  <p className="font-semibold text-[#4a5568]">
-                    {formatDate(data.created_at)}
-                  </p>
-                </div>
-
-                {(data.email || data.address) && (
-                  <>
-                    <div className="bg-gray-50 rounded-xl p-4">
-                      <p className="text-xs text-gray-400 mb-1">Email</p>
-                      <p className="font-semibold text-[#4a5568]">
-                        {data.email || "—"}
-                      </p>
-                    </div>
-                    <div className="bg-gray-50 rounded-xl p-4 col-span-2">
-                      <p className="text-xs text-gray-400 mb-1">Manzil</p>
-                      <p className="font-semibold text-[#4a5568]">
-                        {data.address || "—"}
-                      </p>
-                    </div>
-                  </>
-                )}
+          <>
+            {/* Info cards */}
+            <div className="grid grid-cols-2 gap-4">
+              <div className="bg-gray-50 rounded-xl p-4">
+                <p className="text-xs text-gray-400 mb-1">Telefon</p>
+                <p className="font-semibold text-[#4a5568]">
+                  {data.phone || "—"}
+                </p>
               </div>
 
-              {/* Guruhlar */}
-              {data.groups?.length > 0 && (
-                <div>
-                  <p className="text-sm font-semibold text-gray-500 mb-2">
-                    Guruhlar
-                  </p>
-                  <div className="flex flex-wrap gap-2">
-                    {data.groups.map((g, i) => (
-                      <span
-                        key={g.id || i}
-                        className="px-3 py-1 rounded-full bg-[#1f39a1] text-white text-xs"
-                      >
-                        {g.name || `Guruh ${i + 1}`}
-                      </span>
-                    ))}
+              <div className="bg-gray-50 rounded-xl p-4">
+                <p className="text-xs text-gray-400 mb-1">Status</p>
+                <p
+                  className={`font-bold text-[15px] ${
+                    (data.status || "active").toLowerCase() === "active"
+                      ? "text-[#22c55e] drop-shadow-[0_0_8px_rgba(34,197,94,0.6)]"
+                      : "text-gray-500"
+                  }`}
+                >
+                  {data.status || "active"}
+                </p>
+              </div>
+
+              <div className="bg-gray-50 rounded-xl p-4">
+                <p className="text-xs text-gray-400 mb-1">Ro'yxatga olingan</p>
+                <p className="font-semibold text-[#4a5568]">
+                  {formatDate(data.created_at)}
+                </p>
+              </div>
+
+              {(data.birth_date || data.address) && (
+                <>
+                  <div className="bg-gray-50 rounded-xl p-4">
+                    <p className="text-xs text-gray-400 mb-1">Yosh</p>
+                    <p className="font-semibold text-[#4a5568]">
+                      {age !== null ? age : "—"}
+                    </p>
                   </div>
-                </div>
+                  <div className="bg-gray-50 rounded-xl p-4 col-span-2">
+                    <p className="text-xs text-gray-400 mb-1">Manzil</p>
+                    <p className="font-semibold text-[#4a5568]">
+                      {data.address || "—"}
+                    </p>
+                  </div>
+                </>
               )}
-            </>
-          ) : null}
+            </div>
+
+            {/* Guruhlar */}
+            {data.groups?.length > 0 && (
+              <div>
+                <p className="text-sm font-semibold text-gray-500 mb-2">
+                  Guruhlar
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {data.groups.map((g, i) => (
+                    <span
+                      key={g.id || i}
+                      className="px-3 py-1 rounded-full bg-[#1f39a1] text-white text-xs"
+                    >
+                      {g.name || `Guruh ${i + 1}`}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+          </>
         </div>
 
         {/* Footer */}
@@ -167,8 +178,7 @@ export default function TeacherShowModal({ teacher, onClose, onEdit }) {
           </button>
           <button
             onClick={() => onEdit(data)}
-            disabled={ !data}
-            className="flex-1 py-2.5 text-sm font-medium text-white bg-[#1f39a1] rounded-xl shadow-lg shadow-blue-200 hover:bg-blue-800 transition-all disabled:opacity-50 flex items-center justify-center gap-2"
+            className="flex-1 py-2.5 text-sm font-medium text-white bg-[#1f39a1] rounded-xl shadow-lg shadow-blue-200 hover:bg-blue-800 transition-all flex items-center justify-center gap-2"
           >
             <Edit style={{ fontSize: 18 }} />
             Tahrirlash

@@ -1,6 +1,5 @@
 import { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { useSidebar } from "../contexts/SidebarContext";
 import { useAuth } from "../contexts/AuthContext";
 import { useTheme } from "../contexts/ThemeContext";
 import { useLanguage } from "../contexts/LanguageContext";
@@ -9,10 +8,11 @@ import DarkModeIcon from "@mui/icons-material/DarkMode";
 import LightModeIcon from "@mui/icons-material/LightMode";
 import NotificationsIcon from "@mui/icons-material/Notifications";
 import KeyboardArrowDownIcon from "@mui/icons-material/KeyboardArrowDown";
+import BranchSelector from "./BranchSelector";
 
 export default function Navbar() {
   const { user, logout } = useAuth();
-  const { theme, toggleTheme, isDark } = useTheme();
+  const { toggleTheme, isDark } = useTheme();
   const { lang, setLang, t } = useLanguage();
   const navigate = useNavigate();
   const [isLangDropdownOpen, setIsLangDropdownOpen] = useState(false);
@@ -52,7 +52,7 @@ export default function Navbar() {
     : "Admin";
 
   const languages = [
-    { code: "uz", label: "UZB"},
+    { code: "uz", label: "UZB" },
     { code: "en", label: "ENG" },
     { code: "ru", label: "RUS" },
   ];
@@ -65,16 +65,18 @@ export default function Navbar() {
 
   return (
     <header className="w-full px-6 py-4 flex justify-between items-center sticky top-0 z-30 bg-gray-50 dark:bg-slate-900 border-b border-gray-100 dark:border-slate-800/60 transition-all duration-300">
-        <div>
-          <h2 className="text-xl font-semibold text-[#4a5568] dark:text-white transition-colors duration-300">
-            {t("greeting", { name: displayName })}
-          </h2>
-          <p className="text-gray-500 dark:text-gray-400 text-sm transition-colors duration-300">
-            {t("welcome")}
-          </p>
-        </div>
+      <div>
+        <h2 className="text-xl font-semibold text-[#4a5568] dark:text-white transition-colors duration-300">
+          {t("greeting", { name: displayName })}
+        </h2>
+        <p className="text-gray-500 dark:text-gray-400 text-sm transition-colors duration-300">
+          {t("welcome")}
+        </p>
+      </div>
 
       <div className="flex items-center gap-2">
+        {/* Filial tanlagich (faqat SUPERADMIN ko'radi) */}
+        <BranchSelector />
 
         {/* Dark Mode */}
         <button
@@ -107,7 +109,10 @@ export default function Navbar() {
               {languages.map((l) => (
                 <button
                   key={l.code}
-                  onClick={() => { setLang(l.code); setIsLangDropdownOpen(false); }}
+                  onClick={() => {
+                    setLang(l.code);
+                    setIsLangDropdownOpen(false);
+                  }}
                   className={`w-full flex items-center gap-3 px-3 py-1 text-sm text-left font-medium transition-colors duration-200 cursor-pointer ${
                     lang === l.code
                       ? "bg-[#f0f4ff] dark:bg-slate-700 text-[#1f39a1] dark:text-blue-400"
@@ -195,7 +200,11 @@ export default function Navbar() {
               <div className="my-2 border-t border-gray-100 dark:border-slate-700" />
 
               <button
-                onClick={() => { logout(); setIsProfileDropdownOpen(false); navigate("/login"); }}
+                onClick={() => {
+                  logout();
+                  setIsProfileDropdownOpen(false);
+                  navigate("/login");
+                }}
                 className="w-full flex items-center gap-3 px-3 py-2 text-sm font-medium text-red-500 hover:bg-red-50 dark:hover:bg-red-950/20 rounded-lg transition-colors duration-200 cursor-pointer"
               >
                 <LogoutIcon style={{ fontSize: 20 }} className="text-red-500" />
@@ -204,7 +213,6 @@ export default function Navbar() {
             </div>
           )}
         </div>
-
       </div>
     </header>
   );

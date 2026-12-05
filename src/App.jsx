@@ -12,6 +12,7 @@ import ProtectedRoute from "./components/ProtectedRoute";
 // Sahifalar
 import Login from "./pages/Login";
 
+const Branches = lazy(() => import("./pages/Branches/Branches"));
 const Dashboard = lazy(() => import("./pages/Dashboard"));
 const Teachers = lazy(() => import("./pages/Teacher/Teachers"));
 const Groups = lazy(() => import("./pages/Groups/index.jsx"));
@@ -60,7 +61,6 @@ function RoleGuard({ allowedRoles, children }) {
   const userRole = role || localStorage.getItem("role") || "";
 
   if (!allowedRoles.includes(userRole)) {
-    // Role mos kelmasa, to'g'ri sahifaga yo'naltirish
     if (userRole === "TEACHER") {
       return <Navigate to="/teacher/groups" replace />;
     }
@@ -75,12 +75,10 @@ function RoleGuard({ allowedRoles, children }) {
 
 function RootRedirect() {
   const { isAuthenticated, role } = useAuth();
-  // Agar auth yuklanayotgan bo'lsa (null bo'lsa), loading yoki bo'sh joy qaytaring
   if (isAuthenticated === null) return null;
-  
+
   if (!isAuthenticated) return <Navigate to="/login" replace />;
-  
-  // Role asosida yo'naltirish
+
   const userRole = role || localStorage.getItem("role") || "";
   if (userRole === "TEACHER") {
     return <Navigate to="/teacher/groups" replace />;
@@ -194,6 +192,17 @@ function App() {
 
                               <Route path="dashboard" element={<Dashboard />} />
                               <Route path="teachers" element={<Teachers />} />
+
+                              {/* Filiallar — faqat SUPERADMIN */}
+                              <Route
+                                path="branches"
+                                element={
+                                  <RoleGuard allowedRoles={["SUPERADMIN"]}>
+                                    <Branches />
+                                  </RoleGuard>
+                                }
+                              />
+
                               <Route path="groups" element={<Groups />} />
                               <Route
                                 path="groups/:id/homework/create"

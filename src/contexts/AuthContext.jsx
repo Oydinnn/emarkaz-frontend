@@ -50,9 +50,11 @@ export function AuthProvider({ children }) {
     }
    };
 
-  const logout = () => {
+
+    const logout = () => {
     localStorage.removeItem("token");
     localStorage.removeItem("role");
+    localStorage.removeItem("branch_id");
     setUser(null);
     setRole(null);
     setIsAuthenticated(false);

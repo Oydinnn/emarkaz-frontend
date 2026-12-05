@@ -17,6 +17,8 @@ import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import { useSidebar } from "../contexts/SidebarContext";
 import { useLanguage } from "../contexts/LanguageContext";
+import BusinessIcon from "@mui/icons-material/Business";
+import { useAuth } from "../contexts/AuthContext";
 
 export default function Sidebar() {
   const location = useLocation();
@@ -24,6 +26,8 @@ export default function Sidebar() {
   const { isCollapsed, setIsCollapsed, isSettingsOpen, setIsSettingsOpen } =
     useSidebar();
   const { t } = useLanguage();
+  const { role } = useAuth();
+  const isSuperAdmin = (role || localStorage.getItem("role")) === "SUPERADMIN";
 
   const dropdownRef = useRef(null);
   const prevSettingsActive = useRef(false);
@@ -43,6 +47,10 @@ export default function Sidebar() {
       icon: PersonIcon,
       path: "/students",
     },
+      ...(isSuperAdmin
+    ? [{ id: "branches", name: "Filiallar", icon: BusinessIcon, path: "/branches" }]
+    : []),
+
   ];
 
   const settingsItems = [
