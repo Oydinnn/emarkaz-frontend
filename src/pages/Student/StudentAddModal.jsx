@@ -6,10 +6,28 @@ import CloudUploadIcon from "@mui/icons-material/CloudUpload";
 import CircularProgress from "@mui/material/CircularProgress";
 import api from "../../services/axios";
 
+const USERNAME_REGEX = /^[a-z0-9._]{3,30}$/;
+
+// FIO'dan login taklifi: kichik lotin, bo'shliq -> _
+function suggestUsername(fullName) {
+  let s = (fullName || "").toLowerCase();
+  [["o'", "o"], ["g'", "g"], ["ʻ", ""], ["ʼ", ""], ["'", ""], ["`", ""]].forEach(
+    ([k, v]) => {
+      s = s.split(k).join(v);
+    }
+  );
+  s = s
+    .replace(/\s+/g, "_")
+    .replace(/[^a-z0-9._]/g, "")
+    .replace(/_+/g, "_")
+    .replace(/^_+|_+$/g, "");
+  return s.slice(0, 30);
+}
+
 const INITIAL_FORM = {
   full_name: "",
+  username: "",
   phone: "",
-  email: "",
   birth_date: "",
   address: "",
   photo: null,
@@ -20,6 +38,8 @@ export default function StudentAddModal({ open, onClose, onSave }) {
   const [form, setForm] = useState(INITIAL_FORM);
   const [saving, setSaving] = useState(false);
   const [photoPreview, setPhotoPreview] = useState(null);
+  // Login qo'lda o'zgartirilgan bo'lsa, FIO'dan avtomatik taklif qilinmaydi
+  const [usernameTouched, setUsernameTouched] = useState(false);
 
   // Guruh modal
   const [groups, setGroups] = useState([]);
@@ -41,6 +61,15 @@ export default function StudentAddModal({ open, onClose, onSave }) {
   const filteredGroups = groups.filter((g) =>
     g.name?.toLowerCase().includes(groupSearch.toLowerCase())
   );
+
+  const username = form.username.trim().toLowerCase();
+  const usernameInvalid = username.length > 0 && !USERNAME_REGEX.test(username);
+  const canSave =
+    form.full_name.trim() &&
+    USERNAME_REGEX.test(username) &&
+    form.phone.trim() &&
+    form.password.length >= 6 &&
+    form.birth_date;
 
   function openGroupModal() {
     setTempSelectedGroups([...selectedGroups]);
@@ -73,21 +102,24 @@ export default function StudentAddModal({ open, onClose, onSave }) {
     }
   }
 
-  function handleClose() {
+  function resetAll() {
     setForm(INITIAL_FORM);
     setSelectedGroups([]);
     setPhotoPreview(null);
+    setUsernameTouched(false);
+  }
+
+  function handleClose() {
+    resetAll();
     onClose();
   }
 
   async function handleSave() {
-    if (!form.full_name.trim()) return;
+    if (!canSave) return;
     setSaving(true);
     try {
-      await onSave({ ...form, groups: selectedGroups });
-      setForm(INITIAL_FORM);
-      setSelectedGroups([]);
-      setPhotoPreview(null);
+      await onSave({ ...form, username, groups: selectedGroups });
+      resetAll();
     } finally {
       setSaving(false);
     }
@@ -129,10 +161,38 @@ export default function StudentAddModal({ open, onClose, onSave }) {
             <input
               type="text"
               value={form.full_name}
-              onChange={(e) => setForm((f) => ({ ...f, full_name: e.target.value }))}
+              onChange={(e) => {
+                const value = e.target.value;
+                setForm((f) => ({
+                  ...f,
+                  full_name: value,
+                  ...(usernameTouched ? {} : { username: suggestUsername(value) }),
+                }));
+              }}
               placeholder="Ma'lumotni kiriting"
               className={inputCls}
             />
+          </div>
+
+          {/* Login */}
+          <div>
+            <label className="text-sm font-medium text-gray-700 mb-1 block">Login *</label>
+            <input
+              type="text"
+              value={form.username}
+              onChange={(e) => {
+                setUsernameTouched(true);
+                setForm((f) => ({ ...f, username: e.target.value.toLowerCase() }));
+              }}
+              autoComplete="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              placeholder="masalan: ali_valiyev"
+              className={`${inputCls} ${usernameInvalid ? "border-red-400" : ""}`}
+            />
+            <p className={`text-xs mt-1 ${usernameInvalid ? "text-red-500" : "text-gray-400"}`}>
+              3-30 belgi: kichik lotin harf, raqam, _ va . Tizimga shu login bilan kiriladi.
+            </p>
           </div>
 
           {/* Telefon */}
@@ -142,19 +202,7 @@ export default function StudentAddModal({ open, onClose, onSave }) {
               type="tel"
               value={form.phone}
               onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))}
-              placeholder="998901234567"
-              className={inputCls}
-            />
-          </div>
-
-          {/* Email */}
-          <div>
-            <label className="text-sm font-medium text-gray-700 mb-1 block">Email</label>
-            <input
-              type="email"
-              value={form.email}
-              onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
-              placeholder="Elektron pochtani kiriting"
+              placeholder="+998901234567"
               className={inputCls}
             />
           </div>
@@ -166,14 +214,15 @@ export default function StudentAddModal({ open, onClose, onSave }) {
               type="password"
               value={form.password}
               onChange={(e) => setForm((f) => ({ ...f, password: e.target.value }))}
-              placeholder="Parolni kiriting"
+              autoComplete="new-password"
+              placeholder="Kamida 6 belgi"
               className={inputCls}
             />
           </div>
 
           {/* Tug'ilgan sana */}
           <div>
-            <label className="text-sm font-medium text-gray-700 mb-1 block">Tug'ilgan sanasi</label>
+            <label className="text-sm font-medium text-gray-700 mb-1 block">Tug'ilgan sanasi *</label>
             <input
               type="date"
               value={form.birth_date}
@@ -274,7 +323,7 @@ export default function StudentAddModal({ open, onClose, onSave }) {
           </button>
           <button
             onClick={handleSave}
-            disabled={saving || !form.full_name.trim()}
+            disabled={saving || !canSave}
             className="px-4 py-2 bg-[#1f39a1] text-white rounded-lg text-sm hover:bg-[#162870] disabled:opacity-50 transition flex items-center gap-2"
           >
             {saving && <CircularProgress size={14} color="inherit" />}

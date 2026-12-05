@@ -6,17 +6,20 @@ import CloudUploadIcon from "@mui/icons-material/CloudUpload";
 import CircularProgress from "@mui/material/CircularProgress";
 import api from "../../services/axios";
 
-export default function StudentEditModal({ student, onClose, onSave, groups = []  }) {
-  const [form, setForm]     = useState({});
+const USERNAME_REGEX = /^[a-z0-9._]{3,30}$/;
+
+export default function StudentEditModal({ student, onClose, onSave }) {
+  const [form, setForm] = useState({});
   const [saving, setSaving] = useState(false);
-  const [error, setError]   = useState(null);
+  const [error, setError] = useState(null);
   const [photoPreview, setPhotoPreview] = useState(null);
 
   // Guruh
-  const [selectedGroups, setSelectedGroups]     = useState([]);
-  const [tempSelectedGroups, setTempSelected]   = useState([]);
+  const [groups, setGroups] = useState([]);
+  const [selectedGroups, setSelectedGroups] = useState([]);
+  const [tempSelectedGroups, setTempSelected] = useState([]);
   const [isGroupModalOpen, setIsGroupModalOpen] = useState(false);
-  const [groupSearch, setGroupSearch]           = useState("");
+  const [groupSearch, setGroupSearch] = useState("");
 
   const fileRef = useRef();
 
@@ -25,34 +28,33 @@ export default function StudentEditModal({ student, onClose, onSave, groups = []
     if (!student) return;
 
     setForm({
-      full_name:  student.full_name  || "",
-      email:      student.email      || "",
-      phone:      student.phone      || "",
-      address:    student.address    || "",
+      full_name: student.full_name || "",
+      username: student.username || "",
+      password: "",
+      phone: student.phone || "",
+      address: student.address || "",
       birth_date: student.birth_date
         ? new Date(student.birth_date).toISOString().split("T")[0]
         : "",
       photo: null,
     });
 
-    // Oldingi guruhlarni shu yerda set qiling
-    const existingGroupIds = student.groups?.map((g) => g.id) || [];
-    setSelectedGroups(existingGroupIds);
+    setSelectedGroups(student.groups?.map((g) => g.id) || []);
     setPhotoPreview(null);
     setError(null);
 
-    // Guruhlarni yuklab, keyin selectedGroups ni qayta set qiling
     api.get("/groups/all")
-      .then((res) => {
-        setSelectedGroups(existingGroupIds);
-      })
+      .then((res) => setGroups(res.data?.data || res.data || []))
       .catch(console.error);
-
-  }, [student?.id]); 
+  }, [student?.id]);
 
   const filteredGroups = groups.filter((g) =>
     g.name?.toLowerCase().includes(groupSearch.toLowerCase())
   );
+
+  const username = (form.username || "").trim().toLowerCase();
+  const usernameInvalid = username.length > 0 && !USERNAME_REGEX.test(username);
+  const passwordInvalid = !!form.password && form.password.length < 6;
 
   function openGroupModal() {
     setTempSelected([...selectedGroups]);
@@ -71,7 +73,6 @@ export default function StudentEditModal({ student, onClose, onSave, groups = []
     setIsGroupModalOpen(false);
   }
 
-  // eslint-disable-next-line no-unused-vars
   function removeGroup(id) {
     setSelectedGroups((prev) => prev.filter((x) => x !== id));
   }
@@ -91,12 +92,23 @@ export default function StudentEditModal({ student, onClose, onSave, groups = []
 
   const handleSave = async () => {
     if (!form.full_name?.trim()) return;
+    if (!USERNAME_REGEX.test(username)) {
+      setError("Login 3-30 ta belgi bo'lishi kerak: kichik lotin harf, raqam, _ va .");
+      return;
+    }
+    if (passwordInvalid) {
+      setError("Parol kamida 6 belgidan iborat bo'lishi kerak");
+      return;
+    }
     setSaving(true);
     setError(null);
     try {
-      await onSave(student.id, { ...form, groups: selectedGroups });
+      await onSave(student.id, { ...form, username, groups: selectedGroups });
     } catch (err) {
-      setError(err?.response?.data?.message || "Xatolik yuz berdi.");
+      const msg = err?.response?.data?.message;
+      setError(
+        Array.isArray(msg) ? msg.join(", ") : msg || "Xatolik yuz berdi."
+      );
     } finally {
       setSaving(false);
     }
@@ -147,6 +159,44 @@ export default function StudentEditModal({ student, onClose, onSave, groups = []
             />
           </div>
 
+          {/* Login */}
+          <div>
+            <label className="text-sm font-medium text-gray-700 mb-1 block">Login *</label>
+            <input
+              type="text"
+              value={form.username || ""}
+              onChange={(e) =>
+                setForm((f) => ({ ...f, username: e.target.value.toLowerCase() }))
+              }
+              autoComplete="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              placeholder="masalan: ali_valiyev"
+              className={`${inputCls} ${usernameInvalid ? "border-red-400" : ""}`}
+            />
+            <p className={`text-xs mt-1 ${usernameInvalid ? "text-red-500" : "text-gray-400"}`}>
+              3-30 belgi: kichik lotin harf, raqam, _ va .
+            </p>
+          </div>
+
+          {/* Yangi parol */}
+          <div>
+            <label className="text-sm font-medium text-gray-700 mb-1 block">
+              Yangi parol (ixtiyoriy)
+            </label>
+            <input
+              type="password"
+              value={form.password || ""}
+              onChange={(e) => setForm((f) => ({ ...f, password: e.target.value }))}
+              autoComplete="new-password"
+              placeholder="O'zgartirmoqchi bo'lsangiz kiriting"
+              className={`${inputCls} ${passwordInvalid ? "border-red-400" : ""}`}
+            />
+            {passwordInvalid && (
+              <p className="text-xs mt-1 text-red-500">Kamida 6 belgi</p>
+            )}
+          </div>
+
           {/* Telefon */}
           <div>
             <label className="text-sm font-medium text-gray-700 mb-1 block">Telefon raqam</label>
@@ -154,19 +204,7 @@ export default function StudentEditModal({ student, onClose, onSave, groups = []
               type="tel"
               value={form.phone || ""}
               onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))}
-              placeholder="998XXXXXXXXX"
-              className={inputCls}
-            />
-          </div>
-
-          {/* Email */}
-          <div>
-            <label className="text-sm font-medium text-gray-700 mb-1 block">Email</label>
-            <input
-              type="email"
-              value={form.email || ""}
-              onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
-              placeholder="example@gmail.com"
+              placeholder="+998901234567"
               className={inputCls}
             />
           </div>

@@ -2,7 +2,6 @@ import { useEffect, useState, useCallback } from "react";
 import AddIcon from "@mui/icons-material/Add";
 import ToggleOnIcon from "@mui/icons-material/ToggleOn";
 import ToggleOffIcon from "@mui/icons-material/ToggleOff";
-import MoreVertIcon from "@mui/icons-material/MoreVert";
 import VisibilityIcon from "@mui/icons-material/Visibility";
 import EditIcon from "@mui/icons-material/Edit";
 import DeleteIcon from "@mui/icons-material/Delete";
@@ -16,20 +15,20 @@ import SchoolIcon from "@mui/icons-material/School";
 import api from "../../services/axios";
 import { lazy, Suspense } from "react";
 
-const StudentAddModal  = lazy(() => import("./StudentAddModal"));
+const StudentAddModal = lazy(() => import("./StudentAddModal"));
 const StudentShowModal = lazy(() => import("./StudentShowModal"));
 const StudentEditModal = lazy(() => import("./StudentEditModal"));
 
-
 // ── Kolonlar ──────────────────────────────────────────────────────────────────
 const COLS = [
-  { label: "Status",         cls: "flex-1" },
-  { label: "Talaba",         cls: "flex-1" },
-  { label: "Guruh",          cls: "flex-1" },
-  { label: "Telefon",        cls: "flex-1" },
+  { label: "Status", cls: "flex-1" },
+  { label: "Talaba", cls: "flex-1" },
+  { label: "Login", cls: "flex-1" },
+  { label: "Guruh", cls: "flex-1" },
+  { label: "Telefon", cls: "flex-1" },
   { label: "Tug'ilgan sana", cls: "flex-1" },
-  { label: "Yaratilgan",     cls: "flex-1" },
-  { label: "Amallar",        cls: "flex-1" },
+  { label: "Yaratilgan", cls: "flex-1" },
+  { label: "Amallar", cls: "flex-1" },
 ];
 
 // ── Yordamchi ─────────────────────────────────────────────────────────────────
@@ -76,18 +75,15 @@ function StatCard({ icon, label, value, bg, color }) {
 
 // ── Asosiy komponent ──────────────────────────────────────────────────────────
 export default function StudentsPage() {
-  const [students, setStudents]       = useState([]);
-  const [aktifTab, setAktifTab]       = useState("talabalar");
-  const [search, setSearch]           = useState("");
-  const [ochiqMenu, setOchiqMenu]     = useState(null);
-  const [addOpen, setAddOpen]         = useState(false);
+  const [students, setStudents] = useState([]);
+  const [aktifTab, setAktifTab] = useState("talabalar");
+  const [search, setSearch] = useState("");
+  const [addOpen, setAddOpen] = useState(false);
   const [showStudent, setShowStudent] = useState(null);
   const [editStudent, setEditStudent] = useState(null);
   const [page, setPage] = useState(1);
   const ROWS_PER_PAGE = 10;
- 
 
-  // 1. Avval fetchStudents (useCallback)
   const fetchStudents = useCallback(async (status = "active") => {
     try {
       const res = await api.get(`/students?status=${status}`);
@@ -97,27 +93,10 @@ export default function StudentsPage() {
     }
   }, []);
 
-  // 2. Keyin groups state
-  const [groups, setGroups] = useState([]);
-
-  // Faqat bitta useEffect:
-  useEffect(() => {
-    api.get("/groups/all")
-      .then((res) => setGroups(res.data?.data || []))
-      .catch(console.error);
-  }, []);
-
   useEffect(() => {
     if (aktifTab === "talabalar") fetchStudents("active");
     else fetchStudents("inactive");
-  }, [aktifTab]);
-
-  // ── 3 nuqta menyuni tashqariga bosganda yopish ──
-  useEffect(() => {
-    const handler = () => setOchiqMenu(null);
-    document.addEventListener("click", handler);
-    return () => document.removeEventListener("click", handler);
-  }, []);
+  }, [aktifTab, fetchStudents]);
 
   // ── Toggle status ──
   const toggleStatus = async (id, joriyStatus) => {
@@ -154,11 +133,16 @@ export default function StudentsPage() {
         .filter((id) => id && !isNaN(id))
         .forEach((id) => fd.append("groups", id));
     }
-    await api.post("/students", fd);
+    try {
+      await api.post("/students", fd);
+    } catch (err) {
+      const msg = err.response?.data?.message;
+      alert(Array.isArray(msg) ? msg.join("\n") : msg || "Xatolik yuz berdi");
+      throw err; // forma tozalanmasin
+    }
     await fetchStudents(aktifTab === "talabalar" ? "active" : "inactive");
     setAddOpen(false);
   };
-
 
   // ── Tahrirlash ──
   const handleEditSave = async (id, form) => {
@@ -172,13 +156,16 @@ export default function StudentsPage() {
   };
 
   // ── Search filter ──
-  const filtered = students.filter((s) =>
-    s.full_name?.toLowerCase().includes(search.toLowerCase()) ||
-    s.phone?.includes(search)
+  const q = search.toLowerCase();
+  const filtered = students.filter(
+    (s) =>
+      s.full_name?.toLowerCase().includes(q) ||
+      s.username?.toLowerCase().includes(q) ||
+      s.phone?.includes(search)
   );
 
   const totalPages = Math.ceil(filtered.length / ROWS_PER_PAGE);
-  const paginated  = filtered.slice((page - 1) * ROWS_PER_PAGE, page * ROWS_PER_PAGE)
+  const paginated = filtered.slice((page - 1) * ROWS_PER_PAGE, page * ROWS_PER_PAGE);
 
   return (
     <div className="min-h-screen bg-gray-50/50  dark:bg-slate-950">
@@ -207,7 +194,7 @@ export default function StudentsPage() {
           ].map(({ key, label, icon }) => (
             <button
               key={key}
-              onClick={() => setAktifTab(key)}
+              onClick={() => { setAktifTab(key); setPage(1); }}
               className={`flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium
                 border-b-2 transition-all duration-300 -mb-px
                 ${aktifTab === key
@@ -235,14 +222,14 @@ export default function StudentsPage() {
             bg="bg-[#f0f4ff] dark:bg-slate-700/50"
             color="text-[#1f39a1] dark:text-blue-400"
             label="Active"
-            value={students.filter(s => s.status === "active").length}
+            value={students.filter((s) => s.status === "active").length}
           />
           <StatCard
             icon={SchoolIcon}
             bg="bg-[#f0f4ff] dark:bg-slate-700/50"
             color="text-[#1f39a1] dark:text-blue-400"
             label="Guruhlar"
-            value={[...new Set(students.flatMap(s => s.groups?.map(g => g.id) || []))].length}
+            value={[...new Set(students.flatMap((s) => s.groups?.map((g) => g.id) || []))].length}
           />
         </div>
 
@@ -253,8 +240,8 @@ export default function StudentsPage() {
             <input
               type="text"
               value={search}
-              onChange={(e) => {setSearch(e.target.value);setPage(1)}}
-              placeholder="Ism yoki telefon qidirish..."
+              onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+              placeholder="Ism, login yoki telefon..."
               className="w-full pl-9 pr-4 py-2 rounded-lg bg-white border border-gray-200
                 focus:outline-none focus:ring-2 focus:ring-[#9ba4c9] text-sm"
             />
@@ -266,7 +253,7 @@ export default function StudentsPage() {
           <div className="overflow-x-auto">
 
             {/* Header */}
-            <div className="flex items-center px-4 py-3.5 bg-[#f0f4ff]/60 border-b border-gray-100 min-w-[950px]">
+            <div className="flex items-center px-4 py-3.5 bg-[#f0f4ff]/60 border-b border-gray-100 min-w-[1100px]">
               {COLS.map((col, i) => (
                 <div key={i} className={`${col.cls} px-1`}>
                   <span className="text-xs font-semibold text-[#1f39a1]/60 uppercase tracking-wide">
@@ -295,7 +282,7 @@ export default function StudentsPage() {
                 <div
                   key={student.id}
                   className="flex items-center px-4 py-3.5 border-b border-gray-50
-                    hover:bg-[#f0f4ff]/30 transition-all duration-300 min-w-[950px]"
+                    hover:bg-[#f0f4ff]/30 transition-all duration-300 min-w-[1100px]"
                 >
                   {/* 1. Status Toggle */}
                   <div className="flex-1 px-1 flex items-center gap-1">
@@ -335,15 +322,15 @@ export default function StudentsPage() {
                       <p className="text-sm font-semibold text-[#4a5568] leading-tight">
                         {student.full_name}
                       </p>
-                      {student.email && (
-                        <p className="text-[11px] text-gray-400 leading-tight truncate max-w-[140px]">
-                          {student.email}
-                        </p>
-                      )}
                     </div>
                   </div>
 
-                  {/* 3. Guruhlar */}
+                  {/* 3. Login */}
+                  <div className="flex-1 px-1">
+                    <span className="text-sm font-mono text-[#4a5568]">{student.username || "—"}</span>
+                  </div>
+
+                  {/* 4. Guruhlar */}
                   <div className="flex-1 px-1 flex flex-wrap gap-1 items-center">
                     {student.groups?.slice(0, 2).map((g) => (
                       <span
@@ -363,23 +350,22 @@ export default function StudentsPage() {
                     )}
                   </div>
 
-                  {/* 4. Telefon */}
+                  {/* 5. Telefon */}
                   <div className="flex-1 px-1">
                     <span className="text-sm text-[#4a5568]">{student.phone || "—"}</span>
                   </div>
 
-                  {/* 5. Tug'ilgan sana */}
+                  {/* 6. Tug'ilgan sana */}
                   <div className="flex-1 px-1">
                     <span className="text-sm text-[#4a5568]">{formatDate(student.birth_date)}</span>
                   </div>
 
-                  {/* 6. Yaratilgan */}
+                  {/* 7. Yaratilgan */}
                   <div className="flex-1 px-1">
                     <span className="text-sm text-[#4a5568]">{formatDate(student.created_at)}</span>
                   </div>
 
-
-                  {/* 7. Amallar */}
+                  {/* 8. Amallar */}
                   <div className="flex-1 px-1 flex items-center gap-1">
                     <button
                       onClick={() => setShowStudent(student)}
@@ -405,12 +391,9 @@ export default function StudentsPage() {
             })}
           </div>
 
-
           {/* ── Pagination ── */}
           {totalPages > 1 && (
             <div className="flex items-center justify-between px-4 py-3 border-t border-gray-100">
-              
-              {/* Previous */}
               <button
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
                 disabled={page === 1}
@@ -421,7 +404,6 @@ export default function StudentsPage() {
                 ← Prev
               </button>
 
-              {/* Page raqamlari */}
               <div className="flex items-center gap-1">
                 {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
                   <button
@@ -438,7 +420,6 @@ export default function StudentsPage() {
                 ))}
               </div>
 
-              {/* Next */}
               <button
                 onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
                 disabled={page >= totalPages}
