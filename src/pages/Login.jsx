@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Alert from "@mui/material/Alert";
 import Snackbar from "@mui/material/Snackbar";
@@ -10,13 +10,7 @@ import api from "../services/axios";
 const BRAND_NAME = "O'quv markaz 770";
 
 const initialFormData = {
-  phone: '',
-  password: '',
-};
-
-const initialForgotState = {
-  phone: '',
-  otp: '',
+  username: '',
   password: '',
 };
 
@@ -62,64 +56,12 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [formData, setFormData] = useState(initialFormData);
 
-  const [forgotOpen, setForgotOpen] = useState(false);
-  const [forgotStep, setForgotStep] = useState('phone');
-  const [forgotLoading, setForgotLoading] = useState(false);
-  const [forgotError, setForgotError] = useState('');
-  const [forgotMessage, setForgotMessage] = useState('');
-  const [forgotForm, setForgotForm] = useState(initialForgotState);
-  const [secondsLeft, setSecondsLeft] = useState(60);
-
   const slideTransition = (props) => <Slide {...props} direction="left" />;
-
-  useEffect(() => {
-    if (!forgotOpen || forgotStep !== 'otp' || secondsLeft <= 0) {
-      return undefined;
-    }
-
-    const timer = window.setInterval(() => {
-      setSecondsLeft((current) => {
-        if (current <= 1) {
-          window.clearInterval(timer);
-          return 0;
-        }
-        return current - 1;
-      });
-    }, 1000);
-
-    return () => window.clearInterval(timer);
-  }, [forgotOpen, forgotStep, secondsLeft]);
-
-  const resetForgotFlow = () => {
-    setForgotStep('phone');
-    setForgotLoading(false);
-    setForgotError('');
-    setForgotMessage('');
-    setForgotForm(initialForgotState);
-    setSecondsLeft(60);
-  };
-
-  const openForgotModal = () => {
-    resetForgotFlow();
-    setForgotOpen(true);
-  };
-
-  const closeForgotModal = () => {
-    setForgotOpen(false);
-    resetForgotFlow();
-  };
 
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
     setError('');
-  };
-
-  const handleForgotChange = (e) => {
-    const { name, value } = e.target;
-    setForgotForm((prev) => ({ ...prev, [name]: value }));
-    setForgotError('');
-    setForgotMessage('');
   };
 
   const handleSubmit = async (e) => {
@@ -130,8 +72,10 @@ export default function LoginPage() {
     setErrorOpen(false);
     setSuccessOpen(false);
 
-    if (!formData.phone || !formData.password) {
-      setError('Iltimos, barcha maydonlarni to\'ldiring');
+    const username = formData.username.trim().toLowerCase();
+
+    if (!username || !formData.password) {
+      setError("Iltimos, barcha maydonlarni to'ldiring");
       setErrorOpen(true);
       setLoading(false);
       return;
@@ -139,7 +83,7 @@ export default function LoginPage() {
 
     try {
       const response = await api.post("/auth/login", {
-        phone: formData.phone,
+        username,
         password: formData.password,
       });
 
@@ -163,85 +107,18 @@ export default function LoginPage() {
         }, 900);
       }
     } catch (requestError) {
-      const errorMessage = requestError.response?.data?.message || "Login yoki parol noto'g'ri!";
+      let errorMessage = "Login yoki parol noto'g'ri!";
+      if (requestError.response?.status === 429) {
+        errorMessage = "Juda ko'p urinish. Bir daqiqadan keyin qayta urinib ko'ring.";
+      } else {
+        const msg = requestError.response?.data?.message;
+        if (Array.isArray(msg)) errorMessage = msg[0];
+        else if (msg) errorMessage = msg;
+      }
       setError(errorMessage);
       setErrorOpen(true);
     } finally {
       setLoading(false);
-    }
-  };
-
-  const sendOtp = async () => {
-    if (!forgotForm.phone) {
-      setForgotError('Telefon raqamni kiriting');
-      return;
-    }
-
-    setForgotLoading(true);
-    setForgotError('');
-    setForgotMessage('');
-
-    try {
-      await api.post('/auth/send-otp', {
-        phone: forgotForm.phone,
-      });
-      setForgotStep('otp');
-      setSecondsLeft(60);
-      setForgotMessage('Tasdiqlash kodi yuborildi');
-    } catch (requestError) {
-      setForgotError(requestError.response?.data?.message || 'SMS yuborilmadi');
-    } finally {
-      setForgotLoading(false);
-    }
-  };
-
-  const verifyOtp = async () => {
-    if (!forgotForm.otp) {
-      setForgotError('SMS kodni kiriting');
-      return;
-    }
-
-    setForgotLoading(true);
-    setForgotError('');
-    setForgotMessage('');
-
-    try {
-      await api.post('/auth/verify-otp', {
-        phone: forgotForm.phone,
-        otp: forgotForm.otp,
-      });
-      setForgotStep('password');
-      setForgotMessage('Kod tasdiqlandi. Yangi parol kiriting');
-    } catch (requestError) {
-      setForgotError(requestError.response?.data?.message || 'Kod noto\'g\'ri');
-    } finally {
-      setForgotLoading(false);
-    }
-  };
-
-  const changePassword = async () => {
-    if (!forgotForm.password) {
-      setForgotError('Yangi parolni kiriting');
-      return;
-    }
-
-    setForgotLoading(true);
-    setForgotError('');
-    setForgotMessage('');
-
-    try {
-      await api.put('/auth/change-password', {
-        phone: forgotForm.phone,
-        password: forgotForm.password,
-      });
-      setForgotMessage('Parol muvaffaqiyatli yangilandi');
-      setTimeout(() => {
-        closeForgotModal();
-      }, 1200);
-    } catch (requestError) {
-      setForgotError(requestError.response?.data?.message || 'Parol yangilanmadi');
-    } finally {
-      setForgotLoading(false);
     }
   };
 
@@ -285,17 +162,20 @@ export default function LoginPage() {
 
           <form onSubmit={handleSubmit} className="mt-8 text-left">
             <div className="mb-5">
-              <label htmlFor="phone" className="mb-2 block text-sm font-semibold text-slate-800">
-                Telefon raqam
+              <label htmlFor="username" className="mb-2 block text-sm font-semibold text-slate-800">
+                Login
               </label>
               <input
-                id="phone"
-                name="phone"
-                type="tel"
+                id="username"
+                name="username"
+                type="text"
                 autoComplete="username"
-                value={formData.phone}
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                value={formData.username}
                 onChange={handleChange}
-                placeholder="+998901234567"
+                placeholder="Loginingizni kiriting"
                 className={inputClass}
               />
             </div>
@@ -326,15 +206,9 @@ export default function LoginPage() {
               </div>
             </div>
 
-            <div className="mb-6 flex items-center justify-end">
-              <button
-                type="button"
-                onClick={openForgotModal}
-                className="text-sm font-medium text-orange-600 transition hover:text-orange-700 hover:underline"
-              >
-                Parolni unutdingizmi?
-              </button>
-            </div>
+            <p className="mb-6 text-sm text-slate-500">
+              Parolni unutgan bo'lsangiz, markaz administratoriga murojaat qiling.
+            </p>
 
             <button
               type="submit"
@@ -346,139 +220,6 @@ export default function LoginPage() {
           </form>
         </div>
       </div>
-
-      {forgotOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 px-4 backdrop-blur-sm">
-          <div className="w-full max-w-lg rounded-3xl bg-white p-6 shadow-2xl">
-            <div className="mb-5 flex items-start justify-between gap-4">
-              <div>
-                <h3 className="text-xl font-bold text-slate-900">Parolni tiklash</h3>
-                <p className="mt-1 text-sm text-slate-500">
-                  Telefon raqam, SMS kod va yangi parol orqali tiklash.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={closeForgotModal}
-                className="rounded-full p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
-              >
-                ✕
-              </button>
-            </div>
-
-            <div className="space-y-4">
-              {forgotError && (
-                <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">
-                  {forgotError}
-                </div>
-              )}
-
-              {forgotMessage && (
-                <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
-                  {forgotMessage}
-                </div>
-              )}
-
-              <div>
-                <label className="mb-2 block text-sm font-semibold text-slate-800">
-                  Telefon raqam
-                </label>
-                <input
-                  name="phone"
-                  type="tel"
-                  value={forgotForm.phone}
-                  onChange={handleForgotChange}
-                  placeholder="+998901234567"
-                  disabled={forgotStep !== 'phone'}
-                  className={inputClass}
-                />
-              </div>
-
-              {forgotStep === 'phone' && (
-                <button
-                  type="button"
-                  onClick={sendOtp}
-                  disabled={forgotLoading}
-                  className="w-full rounded-xl bg-[#0a1230] px-4 py-3.5 font-semibold text-white transition hover:bg-[#14204d] disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  {forgotLoading ? 'SMS yuborilmoqda...' : 'SMS kod yuborish'}
-                </button>
-              )}
-
-              {forgotStep === 'otp' && (
-                <>
-                  <div>
-                    <label className="mb-2 block text-sm font-semibold text-slate-800">
-                      SMS kod
-                    </label>
-                    <input
-                      name="otp"
-                      type="text"
-                      inputMode="numeric"
-                      value={forgotForm.otp}
-                      onChange={handleForgotChange}
-                      placeholder="123456"
-                      className={inputClass}
-                    />
-                  </div>
-
-                  <div className="flex items-center justify-between text-sm">
-                    <span className="text-slate-500">
-                      {secondsLeft > 0 ? `Qolgan vaqt: ${secondsLeft} soniya` : 'SMS vaqti tugadi'}
-                    </span>
-                    {secondsLeft === 0 && (
-                      <button
-                        type="button"
-                        onClick={sendOtp}
-                        disabled={forgotLoading}
-                        className="font-medium text-orange-600 transition hover:text-orange-700 hover:underline"
-                      >
-                        Qayta SMS yuborish
-                      </button>
-                    )}
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={verifyOtp}
-                    disabled={forgotLoading}
-                    className="w-full rounded-xl bg-[#0a1230] px-4 py-3.5 font-semibold text-white transition hover:bg-[#14204d] disabled:cursor-not-allowed disabled:opacity-60"
-                  >
-                    {forgotLoading ? 'Tekshirilmoqda...' : 'SMS kodni tasdiqlash'}
-                  </button>
-                </>
-              )}
-
-              {forgotStep === 'password' && (
-                <>
-                  <div>
-                    <label className="mb-2 block text-sm font-semibold text-slate-800">
-                      Yangi parol
-                    </label>
-                    <input
-                      name="password"
-                      type="password"
-                      value={forgotForm.password}
-                      onChange={handleForgotChange}
-                      placeholder="Yangi parol"
-                      className={inputClass}
-                    />
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={changePassword}
-                    disabled={forgotLoading}
-                    className="w-full rounded-xl bg-emerald-600 px-4 py-3.5 font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
-                  >
-                    {forgotLoading ? 'Yangilanmoqda...' : 'Parolni yangilash'}
-                  </button>
-                </>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
 
       <Snackbar
         open={errorOpen}
