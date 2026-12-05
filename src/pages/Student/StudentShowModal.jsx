@@ -128,11 +128,13 @@ export default function StudentShowModal({ student, onClose, onEdit }) {
                   </p>
                 </div>
 
-                {data.email && (
+                
+                
+                {data.username && (
                   <div className="bg-gray-50 dark:bg-slate-800 rounded-xl p-4">
-                    <p className="text-xs text-gray-400 mb-1">Email</p>
-                    <p className="font-semibold text-[#4a5568] dark:text-gray-200 break-all">
-                      {data.email}
+                    <p className="text-xs text-gray-400 mb-1">Login</p>
+                    <p className="font-semibold font-mono text-[#4a5568] dark:text-gray-200 break-all">
+                      {data.username}
                     </p>
                   </div>
                 )}
