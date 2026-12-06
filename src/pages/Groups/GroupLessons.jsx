@@ -10,9 +10,11 @@ import api from "../../services/axios";
 import { useNavigate, useLocation } from "react-router-dom";
 import VideoLessons from "./videoLessons";
 import Examination from "./Examination";
+import LessonPlan from "./LessonPlan";
 
 // ─── Sub-tablar ─────────────────────────────────────────────────
 const SUB_TABS = [
+  { key: "plan", label: "Dars rejasi" },
   { key: "homework", label: "Uyga vazifa" },
   { key: "videos", label: "Videolar" },
   { key: "exams", label: "Imtihonlar" },
@@ -337,6 +339,7 @@ export default function GroupLessons({ guruh }) {
           groupsBase={groupsBase}
         />
       )}
+      {activeSubTab === "plan" && <LessonPlan guruh={guruh} />}
       {activeSubTab === "homework" && (
         <LessonsTable
           lessons={lessons}
