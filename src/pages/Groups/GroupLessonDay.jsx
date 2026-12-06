@@ -83,7 +83,8 @@ function tashkentNow() {
   };
 }
 
-function getLessonDurationHours(guruh) {
+// Diqqat: bazadagi duration_hours ustunida DAQIQA saqlanadi (masalan 90 = 90 min)
+function getLessonDurationMinutes(guruh) {
   const v = guruh?.course_duration_hours ?? guruh?.course?.duration_hours;
   const n = Number(v);
   return Number.isFinite(n) && n > 0 ? n : null;
@@ -97,7 +98,7 @@ function minutesToHHMM(total) {
 
 // "ok" | "before" | "after" | "notday" | "unknown"
 function getLessonWindowStatus(guruh) {
-  const duration = getLessonDurationHours(guruh);
+  const duration = getLessonDurationMinutes(guruh);
   if (!guruh?.start_time || !duration) return "unknown"; // ma'lumot yo'q: backend baribir tekshiradi
   const now = tashkentNow();
   if (Array.isArray(guruh.week_day) && !guruh.week_day.includes(now.weekDay)) {
@@ -105,7 +106,7 @@ function getLessonWindowStatus(guruh) {
   }
   const [h, m] = guruh.start_time.split(":").map(Number);
   const start = h * 60 + m;
-  const end = start + duration * 60;
+  const end = start + duration;
   if (now.minutes < start) return "before";
   if (now.minutes > end) return "after";
   return "ok";
@@ -343,11 +344,11 @@ export default function GroupLessonDay({ date, guruh, onBack }) {
     }
   }
 
-  const durationHours = getLessonDurationHours(guruh);
+  const durationMinutes = getLessonDurationMinutes(guruh);
   let endTimeText = guruh.end_time || "12:30";
-  if (guruh.start_time && durationHours) {
+  if (guruh.start_time && durationMinutes) {
     const [sh, sm] = guruh.start_time.split(":").map(Number);
-    endTimeText = minutesToHHMM(sh * 60 + sm + Math.round(durationHours * 60));
+    endTimeText = minutesToHHMM(sh * 60 + sm + Math.round(durationMinutes));
   }
 
   const formattedDate = `${d.getDate()} ${OY_NOMLARI[d.getMonth()]}, ${d.getFullYear()}`;
