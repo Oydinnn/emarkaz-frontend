@@ -59,7 +59,7 @@ body {
 
 /* For main backgrounds in pages */
 .dark .bg-gray-50,
-.dark .bg-gray-100/50,
+.dark .bg-gray-100\/50,
 .dark .min-h-screen.bg-gray-50 {
   background-color: #020617 !important; /* slate-950 */
 }
@@ -81,7 +81,7 @@ body {
 /* Text styles */
 .dark .text-gray-800,
 .dark .text-gray-700,
-.dark .text-[#4a5568],
+.dark .text-\[\#4a5568\],
 .dark .text-slate-800 {
   color: #f8fafc !important; /* slate-50 */
 }
