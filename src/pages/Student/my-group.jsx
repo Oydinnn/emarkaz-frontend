@@ -3,6 +3,7 @@ import { useParams, useNavigate, useLocation } from "react-router-dom";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import KeyboardArrowDownIcon from "@mui/icons-material/KeyboardArrowDown";
 import api from "../../services/axios";
+import StudentLessonPlan from "./StudentLessonPlan";
 
 // ──────────────────────────────────────────────────────────
 // O'zbekcha oylar
@@ -31,11 +32,11 @@ const formatDateUz = (isoDate, includeTime = false) => {
 // Status konfiguratsiyasi
 // ──────────────────────────────────────────────────────────
 const STATUS_MAP = {
-  berilmagan:  { label: "Berilmagan",     bg: "#515357ff" },  // gray
-  kutilmoqda:  { label: "Kutayotganlar",  bg: "#2e51ddff" },  // blue  (dropdown bilan bir xil)
-  bajarilgan:  { label: "Qabul qilingan", bg: "#0fbe18ff" },  // green
-  qaytarilgan: { label: "Qaytarilgan",    bg: "#e8a020" },  // amber
-  bajarilmagan:{ label: "Bajarilmagan",   bg: "#e81411ff" },  // red
+  berilmagan:  { label: "Berilmagan",     bg: "#515357ff" },
+  kutilmoqda:  { label: "Kutayotganlar",  bg: "#2e51ddff" },
+  bajarilgan:  { label: "Qabul qilingan", bg: "#0fbe18ff" },
+  qaytarilgan: { label: "Qaytarilgan",    bg: "#e8a020" },
+  bajarilmagan:{ label: "Bajarilmagan",   bg: "#e81411ff" },
 };
 
 const FILTER_OPTIONS = [
@@ -65,6 +66,7 @@ export default function StudentMyGroup() {
   const [dropOpen,     setDropOpen]     = useState(false);
   const [sortBy,       setSortBy]       = useState("date");   // 'date' | 'deadline'
   const [sortOrder,    setSortOrder]    = useState("desc");   // 'asc'  | 'desc'
+  const [tab,          setTab]          = useState("lessons"); // 'lessons' | 'plan'
 
   // Dropdown tashqarisiga bosilganda yopish
   useEffect(() => {
@@ -174,188 +176,214 @@ export default function StudentMyGroup() {
           </div>
         </div>
 
-        {/* ── Filter ── */}
-        <div className="px-6 sm:px-8 pt-5 pb-4">
-          <p className="text-sm font-semibold text-gray-500 dark:text-gray-400 mb-2">
-            Uy vazifa statusi
-          </p>
-
-          {/* Custom dropdown */}
-          <div className="relative w-52" ref={dropRef}>
+        {/* ── Tablar ── */}
+        <div className="flex gap-2 px-6 sm:px-8 pt-4 border-b border-gray-100 dark:border-slate-800">
+          {[
+            { key: "lessons", label: "Darslar" },
+            { key: "plan", label: "Dars rejasi" },
+          ].map((t) => (
             <button
-              onClick={() => setDropOpen((v) => !v)}
-              className="w-full flex items-center justify-between gap-2 px-4 rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-medium shadow-sm hover:border-[#1f39a1] transition-all cursor-pointer"
-              style={{ height: "40px" }}
+              key={t.key}
+              onClick={() => setTab(t.key)}
+              className={`px-4 py-2 text-sm font-medium border-b-2 -mb-px transition ${
+                tab === t.key
+                  ? "border-[#1f39a1] text-[#1f39a1]"
+                  : "border-transparent text-gray-500 hover:text-[#1f39a1]"
+              }`}
             >
-              <span className="flex items-center gap-2">
-                {currentOption.value !== "Barchasi" && (
-                  <span
-                    className="inline-block w-2.5 h-2.5 rounded-full"
-                    style={{ background: currentOption.bg }}
-                  />
-                )}
-                <span className="text-gray-700 dark:text-gray-200">
-                  {currentOption.label}
-                </span>
-              </span>
-              <KeyboardArrowDownIcon
-                className={`text-gray-400 transition-transform duration-200 ${dropOpen ? "rotate-180" : ""}`}
-                style={{ fontSize: 20 }}
-              />
+              {t.label}
             </button>
-
-            {/* Dropdown menu */}
-            {dropOpen && (
-              <div className="absolute z-50 top-full left-0 mt-1 w-full rounded-xl border border-gray-100 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-xl overflow-hidden">
-                {FILTER_OPTIONS.map((opt) => (
-                  <button
-                    key={opt.value}
-                    onClick={() => {
-                      setStatusFilter(opt.value);
-                      setDropOpen(false);
-                    }}
-                    className="w-full text-left px-4 text-[15px] font-medium transition-all cursor-pointer flex items-center"
-                    style={{
-                      background: opt.value === "Barchasi"
-                        ? statusFilter === "Barchasi" ? "#e8eeff" : "#f9fafb"
-                        : opt.bg,
-                      color: opt.value === "Barchasi" ? "#374151" : "#fff",
-                      height: "40px",
-                    }}
-                  >
-                    {opt.label}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
+          ))}
         </div>
 
-        {/* ── Table ── */}
-        <div className="px-6 sm:px-8 pb-8">
-          <div className="border border-gray-100 dark:border-slate-800 rounded-xl overflow-hidden shadow-sm bg-white dark:bg-slate-900">
-            <div className="overflow-x-auto">
-              {loading ? (
-                <div className="flex items-center justify-center py-24">
-                  <div className="w-9 h-9 border-4 border-[#1f39a1] dark:border-blue-500 border-t-transparent rounded-full animate-spin" />
-                </div>
-              ) : sorted.length === 0 ? (
-                <div className="text-center py-24 text-gray-400 dark:text-gray-500 text-base">
-                  Darslar topilmadi
-                </div>
-              ) : (
-                <table className="w-full text-left border-collapse min-w-[750px]">
-                  <thead>
-                    <tr className="bg-[#f0f4ff]/70 dark:bg-slate-800/50 border-b border-gray-100 dark:border-slate-800">
-                      <th className="px-6 py-4 text-xs font-bold text-[#1f39a1] dark:text-blue-400 uppercase tracking-wide">
-                        Mavzu
-                      </th>
-                      <th className="px-6 py-4 text-xs font-bold text-[#1f39a1] dark:text-blue-400 uppercase tracking-wide text-center">
-                        Video
-                      </th>
-                      <th className="px-6 py-4 text-xs font-bold text-[#1f39a1] dark:text-blue-400 uppercase tracking-wide text-center">
-                        Uyga vazifa Holati
-                      </th>
+        {tab === "plan" && <StudentLessonPlan groupId={id} />}
 
-                      {/* Deadline — sortable */}
-                      <th
-                        onClick={() => toggleSort("deadline")}
-                        className="px-6 py-4 text-xs font-bold text-[#1f39a1] dark:text-blue-400 uppercase tracking-wide cursor-pointer select-none hover:bg-[#e8eeff] dark:hover:bg-slate-800/80 transition-colors"
+        {tab === "lessons" && (
+          <>
+            {/* ── Filter ── */}
+            <div className="px-6 sm:px-8 pt-5 pb-4">
+              <p className="text-sm font-semibold text-gray-500 dark:text-gray-400 mb-2">
+                Uy vazifa statusi
+              </p>
+
+              {/* Custom dropdown */}
+              <div className="relative w-52" ref={dropRef}>
+                <button
+                  onClick={() => setDropOpen((v) => !v)}
+                  className="w-full flex items-center justify-between gap-2 px-4 rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-medium shadow-sm hover:border-[#1f39a1] transition-all cursor-pointer"
+                  style={{ height: "40px" }}
+                >
+                  <span className="flex items-center gap-2">
+                    {currentOption.value !== "Barchasi" && (
+                      <span
+                        className="inline-block w-2.5 h-2.5 rounded-full"
+                        style={{ background: currentOption.bg }}
+                      />
+                    )}
+                    <span className="text-gray-700 dark:text-gray-200">
+                      {currentOption.label}
+                    </span>
+                  </span>
+                  <KeyboardArrowDownIcon
+                    className={`text-gray-400 transition-transform duration-200 ${dropOpen ? "rotate-180" : ""}`}
+                    style={{ fontSize: 20 }}
+                  />
+                </button>
+
+                {/* Dropdown menu */}
+                {dropOpen && (
+                  <div className="absolute z-50 top-full left-0 mt-1 w-full rounded-xl border border-gray-100 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-xl overflow-hidden">
+                    {FILTER_OPTIONS.map((opt) => (
+                      <button
+                        key={opt.value}
+                        onClick={() => {
+                          setStatusFilter(opt.value);
+                          setDropOpen(false);
+                        }}
+                        className="w-full text-left px-4 text-[15px] font-medium transition-all cursor-pointer flex items-center"
+                        style={{
+                          background: opt.value === "Barchasi"
+                            ? statusFilter === "Barchasi" ? "#e8eeff" : "#f9fafb"
+                            : opt.bg,
+                          color: opt.value === "Barchasi" ? "#374151" : "#fff",
+                          height: "40px",
+                        }}
                       >
-                        <div className="flex items-center gap-1 justify-center whitespace-nowrap">
-                          Uyga vazifa tugash vaqti
-                          <span className="text-base leading-none">
-                            {sortBy === "deadline"
-                              ? sortOrder === "asc"
-                                ? " ↑"
-                                : " ↓"
-                              : " ⇅"}
-                          </span>
-                        </div>
-                      </th>
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
 
-                      {/* Dars sanasi — sortable */}
-                      <th
-                        onClick={() => toggleSort("date")}
-                        className="px-6 py-4 text-xs font-bold text-[#1f39a1] dark:text-blue-400 uppercase tracking-wide cursor-pointer select-none hover:bg-[#e8eeff] dark:hover:bg-slate-800/80 transition-colors"
-                      >
-                        <div className="flex items-center gap-1 justify-center whitespace-nowrap">
-                          Dars sanasi
-                          <span className="text-base leading-none">
-                            {sortBy === "date"
-                              ? sortOrder === "asc"
-                                ? " ↑"
-                                : " ↓"
-                              : " ⇅"}
-                          </span>
-                        </div>
-                      </th>
-                    </tr>
-                  </thead>
+            {/* ── Table ── */}
+            <div className="px-6 sm:px-8 pb-8">
+              <div className="border border-gray-100 dark:border-slate-800 rounded-xl overflow-hidden shadow-sm bg-white dark:bg-slate-900">
+                <div className="overflow-x-auto">
+                  {loading ? (
+                    <div className="flex items-center justify-center py-24">
+                      <div className="w-9 h-9 border-4 border-[#1f39a1] dark:border-blue-500 border-t-transparent rounded-full animate-spin" />
+                    </div>
+                  ) : sorted.length === 0 ? (
+                    <div className="text-center py-24 text-gray-400 dark:text-gray-500 text-base">
+                      Darslar topilmadi
+                    </div>
+                  ) : (
+                    <table className="w-full text-left border-collapse min-w-[750px]">
+                      <thead>
+                        <tr className="bg-[#f0f4ff]/70 dark:bg-slate-800/50 border-b border-gray-100 dark:border-slate-800">
+                          <th className="px-6 py-4 text-xs font-bold text-[#1f39a1] dark:text-blue-400 uppercase tracking-wide">
+                            Mavzu
+                          </th>
+                          <th className="px-6 py-4 text-xs font-bold text-[#1f39a1] dark:text-blue-400 uppercase tracking-wide text-center">
+                            Video
+                          </th>
+                          <th className="px-6 py-4 text-xs font-bold text-[#1f39a1] dark:text-blue-400 uppercase tracking-wide text-center">
+                            Uyga vazifa Holati
+                          </th>
 
-                  <tbody className="divide-y divide-gray-50 dark:divide-slate-800 ">
-                    {sorted.map((lesson, idx) => {
-                      const st     = STATUS_MAP[lesson.status] || STATUS_MAP.berilmagan;
-                      const dl     = deadline(lesson);
-                      return (
-                        <tr
-                          key={idx}
-                          onClick={() => navigate(`/student/groups/${id}/lesson/${lesson.id}`)}
-                          className="hover:bg-[#f0f4ff] dark:hover:bg-slate-800/30 transition-colors cursor-pointer"
-                        >
-                          {/* Mavzu */}
-                          <td className="px-6 py-1 text-sm text-gray-800 dark:text-gray-200 max-w-[260px]">
-                            <span
-                              className="truncate block text-gray-600 dark:text-gray-400 hover:text-[#1f39a1] hover:underline font-medium transition-colors"
-                              title={lesson.topic}
-                            >
-                              {lesson.topic}
-                            </span>
-                          </td>
-
-                          {/* Video soni */}
-                          <td className="px-6 py-1 text-center">
-                            <div className="flex justify-center">
-                              <span className="w-7 h-7 rounded-full border-1 border-[#1f39a1] text-[#1f39a1] flex items-center justify-center text-xs">
-                                {lesson.videoCount ?? 0}
+                          {/* Deadline — sortable */}
+                          <th
+                            onClick={() => toggleSort("deadline")}
+                            className="px-6 py-4 text-xs font-bold text-[#1f39a1] dark:text-blue-400 uppercase tracking-wide cursor-pointer select-none hover:bg-[#e8eeff] dark:hover:bg-slate-800/80 transition-colors"
+                          >
+                            <div className="flex items-center gap-1 justify-center whitespace-nowrap">
+                              Uyga vazifa tugash vaqti
+                              <span className="text-base leading-none">
+                                {sortBy === "deadline"
+                                  ? sortOrder === "asc"
+                                    ? " ↑"
+                                    : " ↓"
+                                  : " ⇅"}
                               </span>
                             </div>
-                          </td>
+                          </th>
 
-                          {/* Status badge */}
-                          <td className="px-6 py-2 text-center">
-                            <span
-                              className="inline-flex items-center justify-center text-[15px] font-medium text-white rounded-lg"
-                              style={{
-                                background: st.bg,
-                                minWidth: "150px",
-                                height: "40px",
-                                paddingLeft: "16px",
-                                paddingRight: "16px",
-                              }}
-                            >
-                              {st.label}
-                            </span>
-                          </td>
-
-                          {/* Deadline */}
-                          <td className="px-6 py-2 text-sm text-gray-600 dark:text-gray-400 text-center whitespace-nowrap">
-                            {dl}
-                          </td>
-
-                          {/* Dars sanasi */}
-                          <td className="px-6 py-2 text-sm text-gray-600 dark:text-gray-400 text-center whitespace-nowrap">
-                            {formatDateUz(lesson.created_at)}
-                          </td>
+                          {/* Dars sanasi — sortable */}
+                          <th
+                            onClick={() => toggleSort("date")}
+                            className="px-6 py-4 text-xs font-bold text-[#1f39a1] dark:text-blue-400 uppercase tracking-wide cursor-pointer select-none hover:bg-[#e8eeff] dark:hover:bg-slate-800/80 transition-colors"
+                          >
+                            <div className="flex items-center gap-1 justify-center whitespace-nowrap">
+                              Dars sanasi
+                              <span className="text-base leading-none">
+                                {sortBy === "date"
+                                  ? sortOrder === "asc"
+                                    ? " ↑"
+                                    : " ↓"
+                                  : " ⇅"}
+                              </span>
+                            </div>
+                          </th>
                         </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              )}
+                      </thead>
+
+                      <tbody className="divide-y divide-gray-50 dark:divide-slate-800 ">
+                        {sorted.map((lesson, idx) => {
+                          const st = STATUS_MAP[lesson.status] || STATUS_MAP.berilmagan;
+                          const dl = deadline(lesson);
+                          return (
+                            <tr
+                              key={idx}
+                              onClick={() => navigate(`/student/groups/${id}/lesson/${lesson.id}`)}
+                              className="hover:bg-[#f0f4ff] dark:hover:bg-slate-800/30 transition-colors cursor-pointer"
+                            >
+                              {/* Mavzu */}
+                              <td className="px-6 py-1 text-sm text-gray-800 dark:text-gray-200 max-w-[260px]">
+                                <span
+                                  className="truncate block text-gray-600 dark:text-gray-400 hover:text-[#1f39a1] hover:underline font-medium transition-colors"
+                                  title={lesson.topic}
+                                >
+                                  {lesson.topic}
+                                </span>
+                              </td>
+
+                              {/* Video soni */}
+                              <td className="px-6 py-1 text-center">
+                                <div className="flex justify-center">
+                                  <span className="w-7 h-7 rounded-full border-1 border-[#1f39a1] text-[#1f39a1] flex items-center justify-center text-xs">
+                                    {lesson.videoCount ?? 0}
+                                  </span>
+                                </div>
+                              </td>
+
+                              {/* Status badge */}
+                              <td className="px-6 py-2 text-center">
+                                <span
+                                  className="inline-flex items-center justify-center text-[15px] font-medium text-white rounded-lg"
+                                  style={{
+                                    background: st.bg,
+                                    minWidth: "150px",
+                                    height: "40px",
+                                    paddingLeft: "16px",
+                                    paddingRight: "16px",
+                                  }}
+                                >
+                                  {st.label}
+                                </span>
+                              </td>
+
+                              {/* Deadline */}
+                              <td className="px-6 py-2 text-sm text-gray-600 dark:text-gray-400 text-center whitespace-nowrap">
+                                {dl}
+                              </td>
+
+                              {/* Dars sanasi */}
+                              <td className="px-6 py-2 text-sm text-gray-600 dark:text-gray-400 text-center whitespace-nowrap">
+                                {formatDateUz(lesson.created_at)}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  )}
+                </div>
+              </div>
             </div>
-          </div>
-        </div>
+          </>
+        )}
 
       </div>
     </div>
