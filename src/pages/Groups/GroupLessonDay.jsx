@@ -6,6 +6,7 @@ import PersonIcon from "@mui/icons-material/Person";
 import Alert from "@mui/material/Alert";
 import Snackbar from "@mui/material/Snackbar";
 import api from "../../services/axios";
+import { useAuth } from "../../contexts/AuthContext";
 
 // Hafta kunlari va oylar (GroupInner.jsx bilan bir xil)
 const OY_NOMLARI = [
@@ -61,7 +62,59 @@ function computeLessonDays(weekDays, year, month) {
   return result;
 }
 
+// ─── Teacher uchun dars vaqti oynasi (backend bilan bir xil qoida, Toshkent vaqti) ───
+const TZ = "Asia/Tashkent";
+
+function tashkentNow() {
+  const p = Object.fromEntries(
+    new Intl.DateTimeFormat("en-US", {
+      timeZone: TZ,
+      weekday: "long",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    })
+      .formatToParts(new Date())
+      .map((x) => [x.type, x.value]),
+  );
+  return {
+    weekDay: p.weekday.toUpperCase(),
+    minutes: Number(p.hour) * 60 + Number(p.minute),
+  };
+}
+
+function getLessonDurationHours(guruh) {
+  const v = guruh?.course_duration_hours ?? guruh?.course?.duration_hours;
+  const n = Number(v);
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+
+function minutesToHHMM(total) {
+  const h = Math.floor(total / 60) % 24;
+  const m = total % 60;
+  return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+}
+
+// "ok" | "before" | "after" | "notday" | "unknown"
+function getLessonWindowStatus(guruh) {
+  const duration = getLessonDurationHours(guruh);
+  if (!guruh?.start_time || !duration) return "unknown"; // ma'lumot yo'q: backend baribir tekshiradi
+  const now = tashkentNow();
+  if (Array.isArray(guruh.week_day) && !guruh.week_day.includes(now.weekDay)) {
+    return "notday";
+  }
+  const [h, m] = guruh.start_time.split(":").map(Number);
+  const start = h * 60 + m;
+  const end = start + duration * 60;
+  if (now.minutes < start) return "before";
+  if (now.minutes > end) return "after";
+  return "ok";
+}
+
 export default function GroupLessonDay({ date, guruh, onBack }) {
+  const { role } = useAuth();
+  const isTeacher = String(role || "").toUpperCase() === "TEACHER";
+
   const [activeTab, setActiveTab] = useState("Teacher");
   const [isOtherTheme, setIsOtherTheme] = useState(false);
   const [themeText, setThemeText] = useState("CRM groupinner full");
@@ -71,6 +124,13 @@ export default function GroupLessonDay({ date, guruh, onBack }) {
   const [loading, setLoading] = useState(false);
   const [description, setDescription] = useState("");
   const [successOpen, setSuccessOpen] = useState(false);
+  const [, setTick] = useState(0);
+
+  // Dars vaqti o'tib ketganda sahifa o'zi yangilansin (har 30 soniyada qayta hisoblash)
+  useEffect(() => {
+    const id = setInterval(() => setTick((t) => t + 1), 30000);
+    return () => clearInterval(id);
+  }, []);
 
   // Guruh o'quvchilarini API dan yuklash
   useEffect(() => {
@@ -145,7 +205,7 @@ export default function GroupLessonDay({ date, guruh, onBack }) {
   }, [guruh?.id, date]);
 
   const saveLesson = async () => {
-    if (!isToday || !guruh?.id) return;
+    if (!canEdit || !guruh?.id) return;
     const isoDate = new Date(date).toISOString().split("T")[0];
     const payload = {
       topic: themeText,
@@ -235,6 +295,7 @@ export default function GroupLessonDay({ date, guruh, onBack }) {
           alert(e?.response?.data?.message || "Xatolik: dars saqlanmadi");
         }
       } else {
+        // 403 (dars vaqti tugagan va h.k.) xabari ham shu yerda ko'rsatiladi
         alert(e?.response?.data?.message || "Xatolik: dars saqlanmadi");
       }
     } finally {
@@ -257,6 +318,38 @@ export default function GroupLessonDay({ date, guruh, onBack }) {
   const isToday = today.getTime() === current.getTime();
   const isPast = current.getTime() < today.getTime();
   const isFuture = current.getTime() > today.getTime();
+
+  // ── Tahrirlash huquqi ──
+  // Admin/SuperAdmin: kelajakdan boshqa istalgan kunni tahrirlay oladi.
+  // Teacher: faqat bugun va faqat dars vaqti ichida.
+  const windowStatus = isTeacher && isToday ? getLessonWindowStatus(guruh) : null;
+  const canEdit = isFuture
+    ? false
+    : isTeacher
+      ? isToday && (windowStatus === "ok" || windowStatus === "unknown")
+      : true;
+
+  let lockMessage = null;
+  if (!isFuture && !canEdit) {
+    if (isPast) {
+      lockMessage = "Bu dars kuni o'tib ketgan. Faqat admin o'zgartira oladi.";
+    } else if (windowStatus === "after") {
+      lockMessage = "Dars vaqti tugagan. Faqat admin yuqlamani o'zgartira oladi.";
+    } else if (windowStatus === "before") {
+      lockMessage = "Dars hali boshlanmadi. Yuqlama dars vaqtida qilinadi.";
+    } else if (windowStatus === "notday") {
+      lockMessage =
+        "Bugun bu guruhning dars kuni emas. Faqat admin o'zgartira oladi.";
+    }
+  }
+
+  const durationHours = getLessonDurationHours(guruh);
+  let endTimeText = guruh.end_time || "12:30";
+  if (guruh.start_time && durationHours) {
+    const [sh, sm] = guruh.start_time.split(":").map(Number);
+    endTimeText = minutesToHHMM(sh * 60 + sm + Math.round(durationHours * 60));
+  }
+
   const formattedDate = `${d.getDate()} ${OY_NOMLARI[d.getMonth()]}, ${d.getFullYear()}`;
   const formattedDateDot = `${String(d.getDate()).padStart(2, "0")}.${String(d.getMonth() + 1).padStart(2, "0")}.${d.getFullYear()}`;
 
@@ -372,7 +465,7 @@ export default function GroupLessonDay({ date, guruh, onBack }) {
                 Dars vaqti
               </p>
               <p className="text-xs font-bold text-gray-700 leading-tight">
-                {guruh.start_time || "09:30"} - {guruh.end_time || "12:30"}
+                {guruh.start_time || "09:30"} - {endTimeText}
               </p>
             </div>
             <div>
@@ -402,6 +495,14 @@ export default function GroupLessonDay({ date, guruh, onBack }) {
             Yo'qlama va mavzu kiritish
           </h3>
 
+          {lockMessage && (
+            <div className="mb-5 w-full sm:w-2/3 lg:w-1/2">
+              <Alert severity="warning" variant="outlined">
+                {lockMessage}
+              </Alert>
+            </div>
+          )}
+
           <div className="flex items-center gap-6 mb-5 pl-1">
             <label className="flex items-center gap-2.5 cursor-pointer group">
               <div
@@ -415,7 +516,7 @@ export default function GroupLessonDay({ date, guruh, onBack }) {
                 type="radio"
                 className="hidden"
                 checked={!isOtherTheme}
-                onChange={() => isToday && setIsOtherTheme(false)}
+                onChange={() => canEdit && setIsOtherTheme(false)}
               />
               <span
                 className={`text-sm ${!isOtherTheme ? "text-[#10b981] font-semibold" : "text-gray-500 font-medium"}`}
@@ -436,7 +537,7 @@ export default function GroupLessonDay({ date, guruh, onBack }) {
                 type="radio"
                 className="hidden"
                 checked={isOtherTheme}
-                onChange={() => isToday && setIsOtherTheme(true)}
+                onChange={() => canEdit && setIsOtherTheme(true)}
               />
               <span
                 className={`text-sm ${isOtherTheme ? "text-[#10b981] font-semibold" : "text-gray-500 font-medium"}`}
@@ -453,8 +554,8 @@ export default function GroupLessonDay({ date, guruh, onBack }) {
             <input
               type="text"
               value={themeText}
-              onChange={(e) => isToday && setThemeText(e.target.value)}
-              readOnly={!isToday}
+              onChange={(e) => canEdit && setThemeText(e.target.value)}
+              readOnly={!canEdit}
               className="w-full sm:w-1/2 lg:w-1/3 p-2.5 bg-gray-50 border border-gray-100 rounded-xl text-sm font-medium text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#10b981]/30 focus:border-[#10b981] transition-all"
               placeholder="Mavzuni kiriting..."
             />
@@ -503,9 +604,10 @@ export default function GroupLessonDay({ date, guruh, onBack }) {
                       </div>
                       <div className="w-20 flex justify-center">
                         <button
-                          onClick={() => isToday && toggleStudent(s.id)}
-                          className={`w-10 h-5 rounded-full relative transition-colors ${s.attended ? "bg-[#10b981]" : "bg-gray-200"} ${!isToday ? "opacity-60 cursor-not-allowed" : ""}`}
-                          aria-disabled={!isToday}
+                          onClick={() => canEdit && toggleStudent(s.id)}
+                          className={`w-10 h-5 rounded-full relative transition-colors ${s.attended ? "bg-[#10b981]" : "bg-gray-200"} ${!canEdit ? "opacity-60 cursor-not-allowed" : ""}`}
+                          aria-disabled={!canEdit}
+                          disabled={!canEdit}
                         >
                           <div
                             className={`w-4 h-4 bg-white rounded-full absolute top-0.5 transition-all shadow-sm ${s.attended ? "left-5" : "left-0.5"}`}
@@ -534,8 +636,8 @@ export default function GroupLessonDay({ date, guruh, onBack }) {
               </button>
               <button
                 onClick={saveLesson}
-                disabled={!isToday || loading}
-                className={`px-8 py-2.5 rounded-xl text-white shadow-md transition-all font-semibold text-sm ${isToday ? "bg-[#10b981] shadow-emerald-200 hover:bg-[#059669]" : "bg-gray-300 cursor-not-allowed"}`}
+                disabled={!canEdit || loading}
+                className={`px-8 py-2.5 rounded-xl text-white shadow-md transition-all font-semibold text-sm ${canEdit ? "bg-[#10b981] shadow-emerald-200 hover:bg-[#059669]" : "bg-gray-300 cursor-not-allowed"}`}
               >
                 {loading ? "Saqlanmoqda..." : "Saqlash"}
               </button>
