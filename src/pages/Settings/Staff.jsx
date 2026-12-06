@@ -49,7 +49,6 @@ export default function Staff() {
   const [loading, setLoading] = useState(false);
 
   async function getAdmins() {
-    if (!isSuperAdmin) return;
     try {
       const res = await api.get("/users/admin/all");
       if (res?.data?.success) setAdmins(res.data.data);
@@ -169,6 +168,10 @@ export default function Staff() {
   const usernameInvalid =
     form.username.length > 0 && !USERNAME_REGEX.test(form.username.trim());
 
+  const headers = isSuperAdmin
+    ? ["F.I.O", "Login", "Telefon", "Filial"]
+    : ["F.I.O", "Login", "Telefon"];
+
   return (
     <div>
       <div className="flex justify-between items-center mb-4">
@@ -182,51 +185,46 @@ export default function Staff() {
         </button>
       </div>
 
-      {isSuperAdmin ? (
-        <div className="bg-white dark:bg-slate-900 rounded-xl border border-gray-100 dark:border-slate-800 overflow-hidden">
-          <div className="overflow-x-auto">
-            <div className="flex items-center px-4 py-3 bg-[#f0f4ff]/60 border-b border-gray-100 min-w-[700px]">
-              {["F.I.O", "Login", "Telefon", "Filial"].map((label) => (
-                <div key={label} className="flex-1 px-1">
-                  <span className="text-xs font-semibold text-[#1f39a1]/60 uppercase tracking-wide">
-                    {label}
-                  </span>
-                </div>
-              ))}
-            </div>
-            {admins.length === 0 ? (
-              <div className="py-10 text-center text-gray-400 text-sm">
-                Adminlar topilmadi
+      <div className="bg-white dark:bg-slate-900 rounded-xl border border-gray-100 dark:border-slate-800 overflow-hidden">
+        <div className="overflow-x-auto">
+          <div className="flex items-center px-4 py-3 bg-[#f0f4ff]/60 border-b border-gray-100 min-w-[600px]">
+            {headers.map((label) => (
+              <div key={label} className="flex-1 px-1">
+                <span className="text-xs font-semibold text-[#1f39a1]/60 uppercase tracking-wide">
+                  {label}
+                </span>
               </div>
-            ) : (
-              admins.map((a) => (
-                <div
-                  key={a.id}
-                  className="flex items-center px-4 py-3 border-b border-gray-50 min-w-[700px]"
-                >
-                  <div className="flex-1 px-1 text-sm font-semibold text-[#4a5568]">
-                    {a.first_name} {a.last_name}
-                  </div>
-                  <div className="flex-1 px-1 text-sm font-mono text-[#4a5568]">
-                    {a.username || "—"}
-                  </div>
-                  <div className="flex-1 px-1 text-sm text-[#4a5568]">
-                    {a.phone || "—"}
-                  </div>
+            ))}
+          </div>
+          {admins.length === 0 ? (
+            <div className="py-10 text-center text-gray-400 text-sm">
+              Adminlar topilmadi
+            </div>
+          ) : (
+            admins.map((a) => (
+              <div
+                key={a.id}
+                className="flex items-center px-4 py-3 border-b border-gray-50 min-w-[600px]"
+              >
+                <div className="flex-1 px-1 text-sm font-semibold text-[#4a5568]">
+                  {a.first_name} {a.last_name}
+                </div>
+                <div className="flex-1 px-1 text-sm font-mono text-[#4a5568]">
+                  {a.username || "—"}
+                </div>
+                <div className="flex-1 px-1 text-sm text-[#4a5568]">
+                  {a.phone || "—"}
+                </div>
+                {isSuperAdmin && (
                   <div className="flex-1 px-1 text-sm text-[#4a5568]">
                     {branchName(a.branch_id)}
                   </div>
-                </div>
-              ))
-            )}
-          </div>
+                )}
+              </div>
+            ))
+          )}
         </div>
-      ) : (
-        <p className="text-sm text-gray-400">
-          Adminlar ro'yxatini faqat bosh administrator ko'radi. Yangi admin
-          qo'shishingiz mumkin.
-        </p>
-      )}
+      </div>
 
       {/* Drawer */}
       {isOpen && (
