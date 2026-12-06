@@ -1,5 +1,6 @@
 import { useLanguage } from "../../contexts/LanguageContext";
 import { useAuth } from "../../contexts/AuthContext";
+import ChangePasswordCard from "../../components/ChangePasswordCard";
 import PersonIcon from "@mui/icons-material/Person";
 import BadgeIcon from "@mui/icons-material/Badge";
 import PhoneIcon from "@mui/icons-material/Phone";
@@ -48,7 +49,6 @@ export default function TeacherProfile() {
 
       {/* Profil kartasi */}
       <div className="bg-white dark:bg-slate-900 border border-gray-100 dark:border-slate-800 rounded-2xl overflow-hidden shadow-sm">
-        {/* Banner */}
         <div className="h-32 bg-gradient-to-r from-[#1f39a1] to-[#3b5bdb] dark:from-blue-700 dark:to-indigo-800 relative">
           <div className="absolute -bottom-12 left-8">
             {user?.photo ? (
@@ -65,7 +65,6 @@ export default function TeacherProfile() {
           </div>
         </div>
 
-        {/* Ma'lumotlar */}
         <div className="pt-16 pb-8 px-8">
           <div className="mb-6">
             <h2 className="text-xl font-bold text-gray-800 dark:text-white transition-colors duration-300">
@@ -98,9 +97,14 @@ export default function TeacherProfile() {
           </div>
 
           <p className="mt-8 text-sm text-gray-400">
-            Ma'lumotlarni o'zgartirish yoki parolni tiklash uchun markaz administratoriga murojaat qiling.
+            Ma'lumotlarni o'zgartirish uchun markaz administratoriga murojaat qiling.
           </p>
         </div>
+      </div>
+
+      {/* Parolni o'zgartirish */}
+      <div className="mt-6">
+        <ChangePasswordCard />
       </div>
     </div>
   );
