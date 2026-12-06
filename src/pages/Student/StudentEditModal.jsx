@@ -40,7 +40,13 @@ export default function StudentEditModal({ student, onClose, onSave }) {
     });
 
     setSelectedGroups(student.groups?.map((g) => g.id) || []);
-    setPhotoPreview(null);
+        setPhotoPreview(
+      student.photo
+        ? student.photo.startsWith("http")
+          ? student.photo
+          : `${import.meta.env.VITE_API_URL?.replace("/api/v1", "")}/uploads/${student.photo}`
+        : null
+    );
     setError(null);
 
     api.get("/groups/all")
