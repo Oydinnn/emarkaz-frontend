@@ -11,14 +11,16 @@ import { useNavigate, useLocation } from "react-router-dom";
 import VideoLessons from "./videoLessons";
 import Examination from "./Examination";
 import LessonPlan from "./LessonPlan";
+import GroupLessonDay from "./GroupLessonDay";
+import JournalTab, { monthKeyOf } from "./JournalTab";
 
 // ─── Sub-tablar ─────────────────────────────────────────────────
 const SUB_TABS = [
+  { key: "journal", label: "Jurnal" },
   { key: "plan", label: "Dars rejasi" },
   { key: "homework", label: "Uyga vazifa" },
   { key: "videos", label: "Videolar" },
   { key: "exams", label: "Imtihonlar" },
-  { key: "journal", label: "Jurnal" },
 ];
 
 // ─── Sana formatlash ────────────────────────────────────────────
@@ -246,15 +248,6 @@ function LessonsTable({ lessons, loading, summary, groupId, groupsBase }) {
   );
 }
 
-// ─── Placeholder kontentlar ─────────────────────────────────────
-function PlaceholderContent({ title }) {
-  return (
-    <div className="flex flex-col items-center justify-center py-16 text-gray-400">
-      <p className="text-sm">{title} bo'limi tez orada qo'shiladi</p>
-    </div>
-  );
-}
-
 // ════════════════════════════════════════════════════════════════
 // ASOSIY KOMPONENT
 // ════════════════════════════════════════════════════════════════
@@ -267,6 +260,8 @@ export default function GroupLessons({ guruh }) {
   const [lessons, setLessons] = useState([]);
   const [summary, setSummary] = useState({});
   const [loading, setLoading] = useState(true);
+  const [journalMonth, setJournalMonth] = useState(() => monthKeyOf());
+  const [openDay, setOpenDay] = useState(null);
 
   // ── Uy vazifalarni yuklash ──
   useEffect(() => {
@@ -293,6 +288,17 @@ export default function GroupLessons({ guruh }) {
       })
       .finally(() => setLoading(false));
   }, [guruh?.id]);
+
+  // Jurnaldan sana bosilganda: o'sha kunning dars sahifasi (yo'qlama shu yerda tahrirlanadi)
+  if (openDay) {
+    return (
+      <GroupLessonDay
+        date={openDay}
+        guruh={guruh}
+        onBack={() => setOpenDay(null)}
+      />
+    );
+  }
 
   return (
     <div>
@@ -351,7 +357,14 @@ export default function GroupLessons({ guruh }) {
       )}
       {activeSubTab === "videos" && <VideoLessons guruh={guruh} />}
       {activeSubTab === "exams" && <Examination guruh={guruh} />}
-      {activeSubTab === "journal" && <PlaceholderContent title="Jurnal" />}
+      {activeSubTab === "journal" && (
+        <JournalTab
+          guruh={guruh}
+          month={journalMonth}
+          onMonthChange={setJournalMonth}
+          onOpenDay={setOpenDay}
+        />
+      )}
     </div>
   );
 }

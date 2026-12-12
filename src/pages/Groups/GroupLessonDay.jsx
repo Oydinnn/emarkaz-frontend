@@ -118,7 +118,7 @@ export default function GroupLessonDay({ date, guruh, onBack }) {
 
   const [activeTab, setActiveTab] = useState("Teacher");
   const [isOtherTheme, setIsOtherTheme] = useState(false);
-  const [themeText, setThemeText] = useState("CRM groupinner full");
+  const [themeText, setThemeText] = useState("");
 
   const [students, setStudents] = useState([]);
   const [lesson, setLesson] = useState(null);
@@ -163,7 +163,7 @@ export default function GroupLessonDay({ date, guruh, onBack }) {
   // yuklash: dars va yo'qlama uchun API chaqiruvi (date param ga mos)
   useEffect(() => {
     if (!guruh?.id || !date) return;
-    const isoDate = new Date(date).toISOString().split("T")[0];
+    const isoDate = new Date(date).toLocaleDateString("en-CA");
     setLoading(true);
     api
       .get(`/groups/${guruh.id}/lessons?date=${isoDate}`)
@@ -207,7 +207,7 @@ export default function GroupLessonDay({ date, guruh, onBack }) {
 
   const saveLesson = async () => {
     if (!canEdit || !guruh?.id) return;
-    const isoDate = new Date(date).toISOString().split("T")[0];
+    const isoDate = new Date(date).toLocaleDateString("en-CA");
     const payload = {
       topic: themeText,
       description: description,
@@ -335,9 +335,9 @@ export default function GroupLessonDay({ date, guruh, onBack }) {
     if (isPast) {
       lockMessage = "Bu dars kuni o'tib ketgan. Faqat admin o'zgartira oladi.";
     } else if (windowStatus === "after") {
-      lockMessage = "Dars vaqti tugagan. Faqat admin yuqlamani o'zgartira oladi.";
+      lockMessage = "Dars vaqti tugagan. Faqat admin yo'qlamani o'zgartira oladi.";
     } else if (windowStatus === "before") {
-      lockMessage = "Dars hali boshlanmadi. Yuqlama dars vaqtida qilinadi.";
+      lockMessage = "Dars hali boshlanmadi. Yo'qlama dars vaqtida qilinadi.";
     } else if (windowStatus === "notday") {
       lockMessage =
         "Bugun bu guruhning dars kuni emas. Faqat admin o'zgartira oladi.";
