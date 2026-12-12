@@ -15,6 +15,7 @@ import PersonIcon from "@mui/icons-material/Person";
 import api from "../../services/axios";
 import GroupLessonDay from "./GroupLessonDay";
 import GroupLessons from "./GroupLessons";
+import TeacherRates from "./TeacherRates";
 
 // ─── Hafta kunlari ──────────────────────────────────────────────
 const WEEK_DAY_MAP = {
@@ -710,6 +711,8 @@ export default function GroupInner() {
                 <ParametrlarContent guruh={guruh} />
               </Accordion>
             </div>
+
+            <TeacherRates guruh={guruh} />
 
             <Accordion title="Dars jadvali" defaultOpen={true}>
               <DarsJadvaliContent guruh={guruh} onDayClick={setSelectedDate} />
