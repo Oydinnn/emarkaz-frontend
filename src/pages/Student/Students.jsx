@@ -31,6 +31,16 @@ const COLS = [
   { label: "Amallar", cls: "flex-1" },
 ];
 
+// Tahrirlashda bo'sh qoldirilsa ham serverga yuboriladi (maydonni tozalash uchun)
+const CLEARABLE = [
+  "parent_full_name",
+  "parent_phone",
+  "parent_relation",
+  "extra_phone",
+  "telegram",
+  "note",
+];
+
 // ── Yordamchi ─────────────────────────────────────────────────────────────────
 function getInitials(name = "") {
   return name.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase();
@@ -148,7 +158,8 @@ export default function StudentsPage() {
   const handleEditSave = async (id, form) => {
     const fd = new FormData();
     Object.entries(form).forEach(([k, v]) => {
-      if (v !== null && v !== undefined && v !== "") fd.append(k, v);
+      if (CLEARABLE.includes(k) && (v === "" || v === null)) fd.append(k, "");
+      else if (v !== null && v !== undefined && v !== "") fd.append(k, v);
     });
     await api.patch(`/students/${id}`, fd);
     await fetchStudents(aktifTab === "talabalar" ? "active" : "inactive");

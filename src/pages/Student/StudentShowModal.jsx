@@ -1,4 +1,6 @@
+import { useEffect, useState } from "react";
 import { Close, Edit } from "@mui/icons-material";
+import api from "../../services/axios";
 
 function getPhotoUrl(photo) {
   if (!photo) return null;
@@ -16,6 +18,18 @@ const AVATAR_COLORS = [
   { bg: "#fee2e2", color: "#991b1b" },
   { bg: "#e0f2fe", color: "#0c4a6e" },
 ];
+
+const WEEK_ORDER = ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"];
+const WEEK_UZ = {
+  MONDAY: "Dush",
+  TUESDAY: "Sesh",
+  WEDNESDAY: "Chor",
+  THURSDAY: "Pay",
+  FRIDAY: "Jum",
+  SATURDAY: "Shan",
+  SUNDAY: "Yak",
+};
+const RELATION_UZ = { father: "Ota", mother: "Ona", guardian: "Vasiy", other: "Boshqa" };
 
 function getInitials(name = "") {
   return name
@@ -35,11 +49,111 @@ function formatDate(iso) {
   });
 }
 
+// "14:00" + 90 daqiqa -> "15:30"
+function timeRange(start, minutes) {
+  if (!start) return "—";
+  if (!minutes) return start;
+  const [h, m] = start.split(":").map(Number);
+  const end = h * 60 + m + Number(minutes);
+  const hh = String(Math.floor(end / 60) % 24).padStart(2, "0");
+  const mm = String(end % 60).padStart(2, "0");
+  return `${start} – ${hh}:${mm}`;
+}
+
+function percentColor(p) {
+  if (p >= 80) return "text-emerald-600";
+  if (p >= 60) return "text-amber-500";
+  return "text-red-500";
+}
+
+function barColor(p) {
+  if (p >= 80) return "bg-emerald-500";
+  if (p >= 60) return "bg-amber-400";
+  return "bg-red-500";
+}
+
+function PhoneLink({ value }) {
+  if (!value) return <span>—</span>;
+  return (
+    <a
+      href={`tel:${value.replace(/\s/g, "")}`}
+      className="hover:text-[#1f39a1] hover:underline"
+    >
+      {value}
+    </a>
+  );
+}
+
+function Field({ label, children, className = "" }) {
+  return (
+    <div className={`bg-gray-50 dark:bg-slate-800 rounded-xl p-4 ${className}`}>
+      <p className="text-xs text-gray-400 mb-1">{label}</p>
+      <div className="font-semibold text-[#4a5568] dark:text-gray-200 break-words">
+        {children}
+      </div>
+    </div>
+  );
+}
+
+function SectionTitle({ children }) {
+  return (
+    <p className="text-sm font-semibold text-gray-500 dark:text-gray-400 mb-2">
+      {children}
+    </p>
+  );
+}
+
+function AttendanceBar({ stat }) {
+  if (!stat || !stat.total) {
+    return <p className="text-xs text-gray-400">Hali yo'qlama kiritilmagan</p>;
+  }
+  return (
+    <div>
+      <div className="flex items-baseline justify-between mb-1">
+        <span className={`text-lg font-bold ${percentColor(stat.percent)}`}>
+          {stat.percent}%
+        </span>
+        <span className="text-xs text-gray-500">
+          {stat.present} / {stat.total} dars
+        </span>
+      </div>
+      <div className="h-2 rounded-full bg-gray-200 dark:bg-slate-700 overflow-hidden">
+        <div
+          className={`h-full rounded-full ${barColor(stat.percent)}`}
+          style={{ width: `${stat.percent}%` }}
+        />
+      </div>
+    </div>
+  );
+}
+
 export default function StudentShowModal({ student, onClose, onEdit }) {
-  const data = student;
-  const av = data
-    ? AVATAR_COLORS[data.id % AVATAR_COLORS.length]
-    : AVATAR_COLORS[0];
+  const [detail, setDetail] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+
+  // Ro'yxatdagi ma'lumot darrov ko'rinadi, to'liq profil keyin yuklanadi
+  useEffect(() => {
+    if (!student?.id) return;
+    let cancelled = false;
+    setLoading(true);
+    setFailed(false);
+    setDetail(null);
+    api
+      .get(`/students/${student.id}/profile`)
+      .then((res) => {
+        if (!cancelled) setDetail(res.data?.data ?? null);
+      })
+      .catch(() => {
+        if (!cancelled) setFailed(true);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [student?.id]);
 
   // Hide Edit button when onEdit is a no-op empty function or not provided
   const showEdit =
@@ -47,6 +161,13 @@ export default function StudentShowModal({ student, onClose, onEdit }) {
     onEdit.toString().replace(/\s/g, "") !== "()=>{}";
 
   if (!student) return null;
+
+  const data = { ...student, ...(detail || {}) };
+  const av = AVATAR_COLORS[data.id % AVATAR_COLORS.length];
+  const groups = detail?.groups ?? [];
+  const hasParent = data.parent_full_name || data.parent_phone;
+  const minorWithoutParent =
+    detail && detail.age < 18 && !(data.parent_full_name && data.parent_phone);
 
   return (
     <div
@@ -60,7 +181,7 @@ export default function StudentShowModal({ student, onClose, onEdit }) {
         {/* Header */}
         <div className="flex items-center justify-between p-5 border-b border-gray-100 dark:border-slate-800">
           <div className="flex items-center gap-4">
-            {data?.photo ? (
+            {data.photo ? (
               <img
                 src={getPhotoUrl(data.photo)}
                 alt="Avatar"
@@ -71,12 +192,12 @@ export default function StudentShowModal({ student, onClose, onEdit }) {
                 className="w-14 h-14 rounded-full flex items-center justify-center font-bold text-xl"
                 style={{ backgroundColor: av.bg, color: av.color }}
               >
-                {getInitials(data?.full_name)}
+                {getInitials(data.full_name)}
               </div>
             )}
             <div>
               <h2 className="text-2xl font-bold text-[#1f39a1] dark:text-blue-400">
-                {data?.full_name || "—"}
+                {data.full_name || "—"}
               </h2>
               <p className="text-sm text-gray-400 mt-1">Talaba</p>
             </div>
@@ -91,83 +212,211 @@ export default function StudentShowModal({ student, onClose, onEdit }) {
 
         {/* Body */}
         <div className="p-6 space-y-6 overflow-y-auto flex-1">
-          {data ? (
-            <>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="bg-gray-50 dark:bg-slate-800 rounded-xl p-4">
-                  <p className="text-xs text-gray-400 mb-1">Telefon</p>
-                  <p className="font-semibold text-[#4a5568] dark:text-gray-200">
-                    {data.phone || "—"}
-                  </p>
-                </div>
+          {/* Shaxsiy ma'lumotlar */}
+          <div>
+            <SectionTitle>Shaxsiy ma'lumotlar</SectionTitle>
+            <div className="grid grid-cols-2 gap-4">
+              <Field label="Telefon">
+                <PhoneLink value={data.phone} />
+              </Field>
 
-                <div className="bg-gray-50 dark:bg-slate-800 rounded-xl p-4">
-                  <p className="text-xs text-gray-400 mb-1">Status</p>
-                  <p
-                    className={`font-bold text-[15px] ${
-                      (data.status || "active").toLowerCase() === "active"
-                        ? "text-[#22c55e] drop-shadow-[0_0_8px_rgba(34,197,94,0.6)]"
-                        : "text-gray-500"
-                    }`}
+              <Field label="Qo'shimcha telefon">
+                <PhoneLink value={data.extra_phone} />
+              </Field>
+
+              <Field label="Status">
+                <span
+                  className={
+                    (data.status || "active").toLowerCase() === "active"
+                      ? "text-[#22c55e]"
+                      : "text-gray-500"
+                  }
+                >
+                  {data.status || "active"}
+                </span>
+              </Field>
+
+              <Field label="Telegram">
+                {data.telegram ? (
+                  <a
+                    href={`https://t.me/${data.telegram}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="hover:text-[#1f39a1] hover:underline"
                   >
-                    {data.status || "active"}
-                  </p>
-                </div>
-
-                <div className="bg-gray-50 dark:bg-slate-800 rounded-xl p-4">
-                  <p className="text-xs text-gray-400 mb-1">Tug'ilgan sana</p>
-                  <p className="font-semibold text-[#4a5568] dark:text-gray-200">
-                    {formatDate(data.birth_date)}
-                  </p>
-                </div>
-
-                <div className="bg-gray-50 dark:bg-slate-800 rounded-xl p-4">
-                  <p className="text-xs text-gray-400 mb-1">Ro'yxatga olingan</p>
-                  <p className="font-semibold text-[#4a5568] dark:text-gray-200">
-                    {formatDate(data.created_at)}
-                  </p>
-                </div>
-
-                
-                
-                {data.username && (
-                  <div className="bg-gray-50 dark:bg-slate-800 rounded-xl p-4">
-                    <p className="text-xs text-gray-400 mb-1">Login</p>
-                    <p className="font-semibold font-mono text-[#4a5568] dark:text-gray-200 break-all">
-                      {data.username}
-                    </p>
-                  </div>
+                    @{data.telegram}
+                  </a>
+                ) : (
+                  "—"
                 )}
+              </Field>
 
-                {data.address && (
-                  <div className="bg-gray-50 dark:bg-slate-800 rounded-xl p-4">
-                    <p className="text-xs text-gray-400 mb-1">Manzil</p>
-                    <p className="font-semibold text-[#4a5568] dark:text-gray-200">
-                      {data.address}
-                    </p>
-                  </div>
+              <Field label="Tug'ilgan sana">
+                {formatDate(data.birth_date)}
+                {detail && (
+                  <span className="ml-2 text-sm font-normal text-gray-400">
+                    ({detail.age} yosh)
+                  </span>
                 )}
-              </div>
+              </Field>
 
-              {data.groups?.length > 0 && (
-                <div>
-                  <p className="text-sm font-semibold text-gray-500 dark:text-gray-400 mb-2">
-                    Guruhlar
-                  </p>
-                  <div className="flex flex-wrap gap-2">
-                    {data.groups.map((g, i) => (
-                      <span
-                        key={g.id || i}
-                        className="px-3 py-1 rounded-full bg-[#1f39a1] dark:bg-blue-600 text-white text-xs font-semibold"
-                      >
-                        {g.name || `Guruh ${i + 1}`}
-                      </span>
-                    ))}
-                  </div>
-                </div>
+              <Field label="Ro'yxatga olingan">{formatDate(data.created_at)}</Field>
+
+              {data.username && (
+                <Field label="Login">
+                  <span className="font-mono break-all">{data.username}</span>
+                </Field>
               )}
-            </>
-          ) : null}
+
+              {data.address && <Field label="Manzil">{data.address}</Field>}
+            </div>
+          </div>
+
+          {/* Ota-ona */}
+          <div>
+            <SectionTitle>Ota-ona haqida ma'lumot</SectionTitle>
+            {hasParent ? (
+              <div className="grid grid-cols-2 gap-4">
+                <Field label="F.I.O." className="col-span-2 sm:col-span-1">
+                  {data.parent_full_name || "—"}
+                  {data.parent_relation && (
+                    <span className="ml-2 text-xs font-medium px-2 py-0.5 rounded-full bg-[#eef2ff] text-[#1f39a1]">
+                      {RELATION_UZ[data.parent_relation] || data.parent_relation}
+                    </span>
+                  )}
+                </Field>
+                <Field label="Telefon" className="col-span-2 sm:col-span-1">
+                  <PhoneLink value={data.parent_phone} />
+                </Field>
+              </div>
+            ) : (
+              <div className="rounded-xl border border-dashed border-gray-200 dark:border-slate-700 p-4 text-sm text-gray-400">
+                Ota-ona ma'lumoti kiritilmagan
+              </div>
+            )}
+            {minorWithoutParent && (
+              <p className="mt-2 text-xs text-amber-600">
+                O'quvchi 18 yoshga to'lmagan: ota-ona F.I.O. va telefonini
+                kiritish tavsiya etiladi.
+              </p>
+            )}
+          </div>
+
+          {/* Yuklanish holati */}
+          {loading && (
+            <p className="text-sm text-gray-400">Qo'shimcha ma'lumot yuklanmoqda...</p>
+          )}
+          {failed && (
+            <p className="text-sm text-red-500">
+              Davomat va guruh tafsilotlarini yuklab bo'lmadi.
+            </p>
+          )}
+
+          {/* Davomat */}
+          {detail && (
+            <div>
+              <SectionTitle>Umumiy davomat</SectionTitle>
+              <div className="bg-gray-50 dark:bg-slate-800 rounded-xl p-4">
+                <AttendanceBar stat={detail.attendance} />
+              </div>
+            </div>
+          )}
+
+          {/* Guruhlar */}
+          {detail ? (
+            groups.length > 0 && (
+              <div>
+                <SectionTitle>Guruhlar</SectionTitle>
+                <div className="space-y-3">
+                  {groups.map((g) => {
+                    const days = WEEK_ORDER.filter((d) => g.week_day?.includes(d))
+                      .map((d) => WEEK_UZ[d])
+                      .join(", ");
+                    return (
+                      <div
+                        key={g.id}
+                        className="rounded-xl border border-gray-100 dark:border-slate-700 p-4 space-y-3"
+                      >
+                        <div className="flex items-center justify-between gap-3">
+                          <span className="px-3 py-1 rounded-full bg-[#1f39a1] dark:bg-blue-600 text-white text-xs font-semibold">
+                            {g.name}
+                          </span>
+                          <span className="text-xs text-gray-400">
+                            {g.course || "—"}
+                          </span>
+                        </div>
+                        <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+                          <div>
+                            <p className="text-xs text-gray-400">O'qituvchi</p>
+                            <p className="font-medium text-[#4a5568] dark:text-gray-200">
+                              {g.teachers?.length
+                                ? g.teachers.map((t) => t.full_name).join(", ")
+                                : "—"}
+                            </p>
+                          </div>
+                          <div>
+                            <p className="text-xs text-gray-400">Xona</p>
+                            <p className="font-medium text-[#4a5568] dark:text-gray-200">
+                              {g.room || "—"}
+                            </p>
+                          </div>
+                          <div>
+                            <p className="text-xs text-gray-400">Dars kunlari</p>
+                            <p className="font-medium text-[#4a5568] dark:text-gray-200">
+                              {days || "—"}
+                            </p>
+                          </div>
+                          <div>
+                            <p className="text-xs text-gray-400">Dars vaqti</p>
+                            <p className="font-medium text-[#4a5568] dark:text-gray-200">
+                              {timeRange(g.start_time, g.duration_minutes)}
+                            </p>
+                          </div>
+                          <div>
+                            <p className="text-xs text-gray-400">Guruhga qo'shilgan</p>
+                            <p className="font-medium text-[#4a5568] dark:text-gray-200">
+                              {formatDate(g.joined_at)}
+                            </p>
+                          </div>
+                        </div>
+                        <div>
+                          <p className="text-xs text-gray-400 mb-1">Davomat</p>
+                          <AttendanceBar stat={g.attendance} />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )
+          ) : (
+            // Profil yuklanmaguncha (yoki yuklanmasa) ro'yxatdagi guruhlar nomi
+            data.groups?.length > 0 && (
+              <div>
+                <SectionTitle>Guruhlar</SectionTitle>
+                <div className="flex flex-wrap gap-2">
+                  {data.groups.map((g, i) => (
+                    <span
+                      key={g.id || i}
+                      className="px-3 py-1 rounded-full bg-[#1f39a1] dark:bg-blue-600 text-white text-xs font-semibold"
+                    >
+                      {g.name || `Guruh ${i + 1}`}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )
+          )}
+
+          {/* Izoh */}
+          {data.note && (
+            <div>
+              <SectionTitle>Izoh</SectionTitle>
+              <div className="bg-amber-50 dark:bg-slate-800 rounded-xl p-4 text-sm text-[#4a5568] dark:text-gray-200 whitespace-pre-wrap break-words">
+                {data.note}
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Footer */}
@@ -182,9 +431,8 @@ export default function StudentShowModal({ student, onClose, onEdit }) {
           </button>
           {showEdit && (
             <button
-              onClick={() => onEdit(data)}
-              disabled={!data}
-              className="flex-1 py-2.5 text-sm font-medium text-white bg-[#1f39a1] rounded-xl shadow-lg shadow-blue-200 hover:bg-blue-800 transition-all disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
+              onClick={() => onEdit({ ...data, groups: student.groups })}
+              className="flex-1 py-2.5 text-sm font-medium text-white bg-[#1f39a1] rounded-xl shadow-lg shadow-blue-200 hover:bg-blue-800 transition-all flex items-center justify-center gap-2 cursor-pointer"
             >
               <Edit style={{ fontSize: 18 }} />
               Tahrirlash

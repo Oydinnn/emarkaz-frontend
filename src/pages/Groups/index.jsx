@@ -22,6 +22,20 @@ import api from "../../services/axios";
 // ============================================================
 // JADVAL USTUNLARI — header va row uchun bir xil kenglik
 // ============================================================
+// Backend ogohlantirish (409 GROUP_WARNING) qaytarsa, admin tasdiqlasa force bilan qayta yuboriladi
+async function withWarningConfirm(send) {
+  try {
+    return await send(false);
+  } catch (error) {
+    const data = error.response?.data;
+    if (error.response?.status === 409 && data?.code === "GROUP_WARNING") {
+      if (!confirm(data.message + "\n\nBaribir saqlansinmi?")) return null;
+      return await send(true);
+    }
+    throw error;
+  }
+}
+
 const COLS = [
   { label: "Status", cls: "flex-1" },
   { label: "Guruh", cls: "flex-1" },
@@ -872,10 +886,16 @@ export default function Groups() {
     setGuruhlar((prev) => prev.filter((g) => g.id !== id));
 
     try {
-      await api.patch(`/groups/${id}/status`, { status: yangiStatus });
+      const res = await withWarningConfirm((force) =>
+        api.patch(
+          `/groups/${id}/status`,
+          force ? { status: yangiStatus, force: true } : { status: yangiStatus },
+        ),
+      );
+      if (!res) getGroups(aktifTab === "guruhlar" ? "active" : "completed");
     } catch (error) {
       getGroups(aktifTab === "guruhlar" ? "active" : "completed");
-      alert("Status o'zgartirib bo'lmadi!");
+      alert(error.response?.data?.message || "Status o'zgartirib bo'lmadi!");
     }
   };
 
@@ -907,7 +927,10 @@ export default function Groups() {
         students: formaData.students, // [1, 2]
       };
 
-      const res = await api.post("/groups", finalPayload);
+      const res = await withWarningConfirm((force) =>
+        api.post("/groups", force ? { ...finalPayload, force: true } : finalPayload),
+      );
+      if (!res) return;
 
       if (res.status === 200 || res.status === 201) {
         await getGroups();
@@ -1255,7 +1278,10 @@ export default function Groups() {
                 return;
               }
 
-              await api.patch(`/groups/${id}`, payload);
+              const res = await withWarningConfirm((force) =>
+                api.patch(`/groups/${id}`, force ? { ...payload, force: true } : payload),
+              );
+              if (!res) return;
               await getGroups();
               setTahrirlashModal(false);
               setTanlangan(null);

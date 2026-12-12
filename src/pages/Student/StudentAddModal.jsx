@@ -32,7 +32,23 @@ const INITIAL_FORM = {
   address: "",
   photo: null,
   password: "",
+  parent_full_name: "",
+  parent_phone: "",
+  parent_relation: "",
+  extra_phone: "",
+  telegram: "",
+  note: "",
 };
+
+// YYYY-MM-DD bo'yicha yosh
+function ageFromDate(value) {
+  if (!value) return null;
+  const [y, m, d] = value.split("-").map(Number);
+  const now = new Date();
+  let age = now.getFullYear() - y;
+  if (now.getMonth() + 1 < m || (now.getMonth() + 1 === m && now.getDate() < d)) age--;
+  return age;
+}
 
 export default function StudentAddModal({ open, onClose, onSave }) {
   const [form, setForm] = useState(INITIAL_FORM);
@@ -64,12 +80,15 @@ export default function StudentAddModal({ open, onClose, onSave }) {
 
   const username = form.username.trim().toLowerCase();
   const usernameInvalid = username.length > 0 && !USERNAME_REGEX.test(username);
+  const age = ageFromDate(form.birth_date);
+  const minor = age !== null && age < 18;
   const canSave =
     form.full_name.trim() &&
     USERNAME_REGEX.test(username) &&
     form.phone.trim() &&
     form.password.length >= 6 &&
-    form.birth_date;
+    form.birth_date &&
+    (!minor || (form.parent_full_name.trim() && form.parent_phone.trim()));
 
   function openGroupModal() {
     setTempSelectedGroups([...selectedGroups]);
@@ -239,6 +258,94 @@ export default function StudentAddModal({ open, onClose, onSave }) {
               value={form.address}
               onChange={(e) => setForm((f) => ({ ...f, address: e.target.value }))}
               placeholder="Manzilni kiriting"
+              className={inputCls}
+            />
+          </div>
+
+          {/* Ota-ona / vasiy */}
+          <div className="rounded-xl border border-gray-100 bg-gray-50/60 p-4 space-y-4">
+            <div>
+              <p className="text-sm font-semibold text-gray-700">Ota-ona / vasiy</p>
+              <p className={`text-xs mt-0.5 ${minor ? "text-amber-600" : "text-gray-400"}`}>
+                {minor
+                  ? "O'quvchi 18 yoshga to'lmagan: F.I.O. va telefon majburiy."
+                  : "Ixtiyoriy."}
+              </p>
+            </div>
+            <div>
+              <label className="text-sm font-medium text-gray-700 mb-1 block">
+                F.I.O. {minor && "*"}
+              </label>
+              <input
+                type="text"
+                value={form.parent_full_name}
+                onChange={(e) => setForm((f) => ({ ...f, parent_full_name: e.target.value }))}
+                placeholder="Ota-ona yoki vasiyning F.I.O."
+                className={inputCls}
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="text-sm font-medium text-gray-700 mb-1 block">
+                  Telefon {minor && "*"}
+                </label>
+                <input
+                  type="tel"
+                  value={form.parent_phone}
+                  onChange={(e) => setForm((f) => ({ ...f, parent_phone: e.target.value }))}
+                  placeholder="+998901234567"
+                  className={inputCls}
+                />
+              </div>
+              <div>
+                <label className="text-sm font-medium text-gray-700 mb-1 block">Kim bo'ladi</label>
+                <select
+                  value={form.parent_relation}
+                  onChange={(e) => setForm((f) => ({ ...f, parent_relation: e.target.value }))}
+                  className={inputCls}
+                >
+                  <option value="">Tanlang</option>
+                  <option value="father">Ota</option>
+                  <option value="mother">Ona</option>
+                  <option value="guardian">Vasiy</option>
+                  <option value="other">Boshqa</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          {/* Qo'shimcha aloqa */}
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="text-sm font-medium text-gray-700 mb-1 block">Qo'shimcha telefon</label>
+              <input
+                type="tel"
+                value={form.extra_phone}
+                onChange={(e) => setForm((f) => ({ ...f, extra_phone: e.target.value }))}
+                placeholder="+998901234567"
+                className={inputCls}
+              />
+            </div>
+            <div>
+              <label className="text-sm font-medium text-gray-700 mb-1 block">Telegram</label>
+              <input
+                type="text"
+                value={form.telegram}
+                onChange={(e) => setForm((f) => ({ ...f, telegram: e.target.value }))}
+                autoCapitalize="none"
+                placeholder="@username"
+                className={inputCls}
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="text-sm font-medium text-gray-700 mb-1 block">Izoh (faqat admin ko'radi)</label>
+            <textarea
+              rows={2}
+              maxLength={500}
+              value={form.note}
+              onChange={(e) => setForm((f) => ({ ...f, note: e.target.value }))}
               className={inputCls}
             />
           </div>

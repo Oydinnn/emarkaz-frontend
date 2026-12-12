@@ -8,6 +8,16 @@ import api from "../../services/axios";
 
 const USERNAME_REGEX = /^[a-z0-9._]{3,30}$/;
 
+// YYYY-MM-DD bo'yicha yosh
+function ageFromDate(value) {
+  if (!value) return null;
+  const [y, m, d] = value.split("-").map(Number);
+  const now = new Date();
+  let age = now.getFullYear() - y;
+  if (now.getMonth() + 1 < m || (now.getMonth() + 1 === m && now.getDate() < d)) age--;
+  return age;
+}
+
 export default function StudentEditModal({ student, onClose, onSave }) {
   const [form, setForm] = useState({});
   const [saving, setSaving] = useState(false);
@@ -37,6 +47,12 @@ export default function StudentEditModal({ student, onClose, onSave }) {
         ? new Date(student.birth_date).toISOString().split("T")[0]
         : "",
       photo: null,
+      parent_full_name: student.parent_full_name || "",
+      parent_phone: student.parent_phone || "",
+      parent_relation: student.parent_relation || "",
+      extra_phone: student.extra_phone || "",
+      telegram: student.telegram || "",
+      note: student.note || "",
     });
 
     setSelectedGroups(student.groups?.map((g) => g.id) || []);
@@ -61,6 +77,13 @@ export default function StudentEditModal({ student, onClose, onSave }) {
   const username = (form.username || "").trim().toLowerCase();
   const usernameInvalid = username.length > 0 && !USERNAME_REGEX.test(username);
   const passwordInvalid = !!form.password && form.password.length < 6;
+
+  // 18 yoshga to'lmagan bo'lsa, ota-ona ma'lumoti kiritilishi tavsiya etiladi
+  const age = ageFromDate(form.birth_date);
+  const minorWithoutParent =
+    age !== null &&
+    age < 18 &&
+    !(form.parent_full_name?.trim() && form.parent_phone?.trim());
 
   function openGroupModal() {
     setTempSelected([...selectedGroups]);
@@ -234,6 +257,90 @@ export default function StudentEditModal({ student, onClose, onSave }) {
               type="date"
               value={form.birth_date || ""}
               onChange={(e) => setForm((f) => ({ ...f, birth_date: e.target.value }))}
+              className={inputCls}
+            />
+          </div>
+
+          {/* Ota-ona / vasiy */}
+          <div className="rounded-xl border border-gray-100 bg-gray-50/60 p-4 space-y-4">
+            <div>
+              <p className="text-sm font-semibold text-gray-700">Ota-ona / vasiy</p>
+              <p className={`text-xs mt-0.5 ${minorWithoutParent ? "text-amber-600" : "text-gray-400"}`}>
+                {minorWithoutParent
+                  ? "O'quvchi 18 yoshga to'lmagan: F.I.O. va telefonni kiritish tavsiya etiladi."
+                  : "Ixtiyoriy."}
+              </p>
+            </div>
+            <div>
+              <label className="text-sm font-medium text-gray-700 mb-1 block">F.I.O.</label>
+              <input
+                type="text"
+                value={form.parent_full_name || ""}
+                onChange={(e) => setForm((f) => ({ ...f, parent_full_name: e.target.value }))}
+                placeholder="Ota-ona yoki vasiyning F.I.O."
+                className={inputCls}
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="text-sm font-medium text-gray-700 mb-1 block">Telefon</label>
+                <input
+                  type="tel"
+                  value={form.parent_phone || ""}
+                  onChange={(e) => setForm((f) => ({ ...f, parent_phone: e.target.value }))}
+                  placeholder="+998901234567"
+                  className={inputCls}
+                />
+              </div>
+              <div>
+                <label className="text-sm font-medium text-gray-700 mb-1 block">Kim bo'ladi</label>
+                <select
+                  value={form.parent_relation || ""}
+                  onChange={(e) => setForm((f) => ({ ...f, parent_relation: e.target.value }))}
+                  className={inputCls}
+                >
+                  <option value="">Tanlang</option>
+                  <option value="father">Ota</option>
+                  <option value="mother">Ona</option>
+                  <option value="guardian">Vasiy</option>
+                  <option value="other">Boshqa</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          {/* Qo'shimcha aloqa */}
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="text-sm font-medium text-gray-700 mb-1 block">Qo'shimcha telefon</label>
+              <input
+                type="tel"
+                value={form.extra_phone || ""}
+                onChange={(e) => setForm((f) => ({ ...f, extra_phone: e.target.value }))}
+                placeholder="+998901234567"
+                className={inputCls}
+              />
+            </div>
+            <div>
+              <label className="text-sm font-medium text-gray-700 mb-1 block">Telegram</label>
+              <input
+                type="text"
+                value={form.telegram || ""}
+                onChange={(e) => setForm((f) => ({ ...f, telegram: e.target.value }))}
+                autoCapitalize="none"
+                placeholder="@username"
+                className={inputCls}
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="text-sm font-medium text-gray-700 mb-1 block">Izoh (faqat admin ko'radi)</label>
+            <textarea
+              rows={2}
+              maxLength={500}
+              value={form.note || ""}
+              onChange={(e) => setForm((f) => ({ ...f, note: e.target.value }))}
               className={inputCls}
             />
           </div>
