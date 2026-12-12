@@ -117,7 +117,8 @@ export default function GroupLessonDay({ date, guruh, onBack }) {
   const isTeacher = String(role || "").toUpperCase() === "TEACHER";
 
   const [activeTab, setActiveTab] = useState("Teacher");
-  const [isOtherTheme, setIsOtherTheme] = useState(false);
+  const [themeMode, setThemeMode] = useState(null); // null | "plan" | "other"
+  const [plan, setPlan] = useState(null); // shu kunning dars rejasi
   const [themeText, setThemeText] = useState("");
 
   const [students, setStudents] = useState([]);
@@ -159,6 +160,31 @@ export default function GroupLessonDay({ date, guruh, onBack }) {
       })
       .catch(() => setStudents((prev) => (prev.length ? prev : [])));
   }, [guruh?.id, guruh?.students]);
+
+  // Shu kunning rejasini oylik dars rejasidan olish
+  useEffect(() => {
+    if (!guruh?.id || !date) return;
+    const isoDate = new Date(date).toLocaleDateString("en-CA");
+    let cancelled = false;
+    setPlan(null);
+    api
+      .get(`/groups/${guruh.id}/plan?month=${isoDate.slice(0, 7)}`)
+      .then((res) => {
+        const items = res.data?.data?.items || [];
+        if (!cancelled) setPlan(items.find((i) => i.date === isoDate) || null);
+      })
+      .catch((err) => console.error(err));
+    return () => {
+      cancelled = true;
+    };
+  }, [guruh?.id, date]);
+
+  // Saqlangan mavzu rejadan farq qilsa "Boshqa", aks holda reja tanlanadi
+  const isOtherTheme = themeMode
+    ? themeMode === "other"
+    : !plan || (!!lesson && lesson.topic !== plan.topic);
+  const usePlan = !isOtherTheme && !!plan;
+  const shownTopic = usePlan ? plan.topic : themeText;
 
   // yuklash: dars va yo'qlama uchun API chaqiruvi (date param ga mos)
   useEffect(() => {
@@ -209,8 +235,11 @@ export default function GroupLessonDay({ date, guruh, onBack }) {
     if (!canEdit || !guruh?.id) return;
     const isoDate = new Date(date).toLocaleDateString("en-CA");
     const payload = {
-      topic: themeText,
-      description: description,
+      topic: shownTopic,
+      description:
+        usePlan && (!lesson || themeMode === "plan")
+          ? plan.description || ""
+          : description || "",
       attendances: students.map((s) => ({
         student_id: s.id,
         isPresent: !!s.attended,
@@ -517,7 +546,7 @@ export default function GroupLessonDay({ date, guruh, onBack }) {
                 type="radio"
                 className="hidden"
                 checked={!isOtherTheme}
-                onChange={() => canEdit && setIsOtherTheme(false)}
+                onChange={() => canEdit && plan && setThemeMode("plan")}
               />
               <span
                 className={`text-sm ${!isOtherTheme ? "text-[#10b981] font-semibold" : "text-gray-500 font-medium"}`}
@@ -538,7 +567,11 @@ export default function GroupLessonDay({ date, guruh, onBack }) {
                 type="radio"
                 className="hidden"
                 checked={isOtherTheme}
-                onChange={() => canEdit && setIsOtherTheme(true)}
+                onChange={() => {
+                  if (!canEdit) return;
+                  setThemeText(shownTopic);
+                  setThemeMode("other");
+                }}
               />
               <span
                 className={`text-sm ${isOtherTheme ? "text-[#10b981] font-semibold" : "text-gray-500 font-medium"}`}
@@ -554,12 +587,17 @@ export default function GroupLessonDay({ date, guruh, onBack }) {
             </label>
             <input
               type="text"
-              value={themeText}
+              value={shownTopic}
               onChange={(e) => canEdit && setThemeText(e.target.value)}
-              readOnly={!canEdit}
+              readOnly={!canEdit || usePlan}
               className="w-full sm:w-1/2 lg:w-1/3 p-2.5 bg-gray-50 border border-gray-100 rounded-xl text-sm font-medium text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#10b981]/30 focus:border-[#10b981] transition-all"
               placeholder="Mavzuni kiriting..."
             />
+            {!plan && (
+              <p className="text-xs text-gray-400 mt-1.5 ml-1">
+                Bu kun uchun dars rejasi kiritilmagan.
+              </p>
+            )}
           </div>
 
           {/* Attendance Table */}
