@@ -18,6 +18,7 @@ import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import { useSidebar } from "../contexts/SidebarContext";
 import { useLanguage } from "../contexts/LanguageContext";
 import BusinessIcon from "@mui/icons-material/Business";
+import PaymentsIcon from "@mui/icons-material/Payments";
 import { useAuth } from "../contexts/AuthContext";
 
 export default function Sidebar() {
@@ -46,6 +47,12 @@ export default function Sidebar() {
       name: t("students"),
       icon: PersonIcon,
       path: "/students",
+    },
+    {
+      id: "payments",
+      name: "To'lovlar",
+      icon: PaymentsIcon,
+      path: "/payments",
     },
       ...(isSuperAdmin
     ? [{ id: "branches", name: "Filiallar", icon: BusinessIcon, path: "/branches" }]
