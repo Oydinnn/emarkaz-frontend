@@ -50,6 +50,8 @@ export default function Staff() {
   const [formBranchId, setFormBranchId] = useState("");
   const [usernameTouched, setUsernameTouched] = useState(false);
   const [loading, setLoading] = useState(false);
+  // Joriy foydalanuvchi (id, is_branch_owner): bazadan /users/me orqali
+  const [me, setMe] = useState(null);
 
   const isEdit = editingId !== null;
 
@@ -57,6 +59,15 @@ export default function Staff() {
     try {
       const res = await api.get("/users/admin/all");
       if (res?.data?.success) setAdmins(res.data.data);
+    } catch (error) {
+      console.log(error);
+    }
+  }
+
+  async function getMe() {
+    try {
+      const res = await api.get("/users/me");
+      if (res?.data?.success) setMe(res.data.data);
     } catch (error) {
       console.log(error);
     }
@@ -73,9 +84,30 @@ export default function Staff() {
 
   useEffect(() => {
     getAdmins();
+    getMe();
     if (isSuperAdmin) getBranches();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Ruxsatlar (backend bilan bir xil qoida):
+  // SUPERADMIN va asosiy admin boshqa adminlarni boshqaradi, oddiy admin faqat o'zini tahrirlaydi.
+  const meLoaded = me !== null;
+  const isOwner = !!me?.is_branch_owner;
+  const canManageOthers = isSuperAdmin || (meLoaded && isOwner);
+
+  function canEdit(a) {
+    if (!meLoaded && !isSuperAdmin) return false;
+    if (isSuperAdmin) return true;
+    if (a.id === me.id) return true;
+    // Asosiy adminni faqat o'zi o'zgartiradi
+    return isOwner && !a.is_branch_owner;
+  }
+
+  function canToggleStatus(a) {
+    if (isSuperAdmin) return true;
+    if (!meLoaded || a.id === me.id) return false; // o'zini nofaol qila olmaydi
+    return isOwner && !a.is_branch_owner;
+  }
 
   function branchName(id) {
     if (!id) return "—";
@@ -223,13 +255,15 @@ export default function Staff() {
     <div>
       <div className="flex justify-between items-center mb-4">
         <h2 className="text-lg font-semibold">Xodimlar (adminlar)</h2>
-        <button
-          onClick={openCreate}
-          className="bg-[#1f39a1] hover:bg-[#162870] text-white px-4 py-2 rounded-lg flex items-center gap-2 shadow text-sm"
-        >
-          <AddIcon style={{ fontSize: 18 }} />
-          Admin qo'shish
-        </button>
+        {canManageOthers && (
+          <button
+            onClick={openCreate}
+            className="bg-[#1f39a1] hover:bg-[#162870] text-white px-4 py-2 rounded-lg flex items-center gap-2 shadow text-sm"
+          >
+            <AddIcon style={{ fontSize: 18 }} />
+            Admin qo'shish
+          </button>
+        )}
       </div>
 
       <div className="bg-white dark:bg-slate-900 rounded-xl border border-gray-100 dark:border-slate-800 overflow-hidden">
@@ -255,8 +289,15 @@ export default function Staff() {
                   key={a.id}
                   className="flex items-center px-4 py-3 border-b border-gray-50 min-w-[800px]"
                 >
-                  <div className="flex-1 px-1 text-sm font-semibold text-[#4a5568]">
-                    {a.first_name} {a.last_name}
+                  <div className="flex-1 px-1 text-sm font-semibold text-[#4a5568] flex items-center gap-2">
+                    <span>
+                      {a.first_name} {a.last_name}
+                    </span>
+                    {a.is_branch_owner && (
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#f0f4ff] text-[#1f39a1]">
+                        Asosiy
+                      </span>
+                    )}
                   </div>
                   <div className="flex-1 px-1 text-sm font-mono text-[#4a5568]">
                     {a.username || "—"}
@@ -281,23 +322,27 @@ export default function Staff() {
                     </span>
                   </div>
                   <div className="flex-1 px-1 flex items-center gap-2">
-                    <button
-                      onClick={() => openEdit(a)}
-                      className="p-1.5 rounded-lg text-gray-400 hover:bg-[#f0f4ff] hover:text-[#1f39a1] transition-colors"
-                      title="Tahrirlash"
-                    >
-                      <EditIcon style={{ fontSize: 18 }} />
-                    </button>
-                    <button
-                      onClick={() => toggleStatus(a)}
-                      className={`text-xs px-2.5 py-1 rounded-lg border transition ${
-                        active
-                          ? "border-red-200 text-red-500 hover:bg-red-50"
-                          : "border-green-200 text-green-600 hover:bg-green-50"
-                      }`}
-                    >
-                      {active ? "Nofaol qilish" : "Faollashtirish"}
-                    </button>
+                    {canEdit(a) && (
+                      <button
+                        onClick={() => openEdit(a)}
+                        className="p-1.5 rounded-lg text-gray-400 hover:bg-[#f0f4ff] hover:text-[#1f39a1] transition-colors"
+                        title="Tahrirlash"
+                      >
+                        <EditIcon style={{ fontSize: 18 }} />
+                      </button>
+                    )}
+                    {canToggleStatus(a) && (
+                      <button
+                        onClick={() => toggleStatus(a)}
+                        className={`text-xs px-2.5 py-1 rounded-lg border transition ${
+                          active
+                            ? "border-red-200 text-red-500 hover:bg-red-50"
+                            : "border-green-200 text-green-600 hover:bg-green-50"
+                        }`}
+                      >
+                        {active ? "Nofaol qilish" : "Faollashtirish"}
+                      </button>
+                    )}
                   </div>
                 </div>
               );
