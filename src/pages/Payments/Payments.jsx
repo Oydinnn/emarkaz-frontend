@@ -12,6 +12,11 @@ const METHODS = [
 ];
 const METHOD_LABEL = Object.fromEntries(METHODS.map((m) => [m.value, m.label]));
 
+const DISCOUNT_TYPES = [
+  { value: "AMOUNT", label: "Summa (so'm)" },
+  { value: "PERCENT", label: "Foiz (%)" },
+];
+
 const money = (n) => `${Number(n || 0).toLocaleString("ru-RU")} so'm`;
 const tashkentDay = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Tashkent" });
 const fmtDateTime = (iso) =>
@@ -27,6 +32,9 @@ const errText = (e, fallback) => {
   const m = e?.response?.data?.message;
   return Array.isArray(m) ? m.join(", ") : m || fallback;
 };
+
+const discountValue = (d) =>
+  d.type === "PERCENT" ? `${Number(d.value)}%` : money(d.value);
 
 function statusOf(r) {
   if (r.due <= 0) return { text: "Bepul", cls: "bg-gray-100 text-gray-600" };
@@ -59,6 +67,18 @@ export default function Payments() {
   const [cancelFor, setCancelFor] = useState(null);
   const [reason, setReason] = useState("");
 
+  // Chegirmalar (tanlangan guruh bo'yicha)
+  const [discounts, setDiscounts] = useState([]);
+  const [discFor, setDiscFor] = useState(null);
+  const [discForm, setDiscForm] = useState({
+    type: "AMOUNT",
+    value: "",
+    reason: "",
+    affects_salary: false,
+    from_month: "",
+    to_month: "",
+  });
+
   const showToast = (message, type = "success") => {
     setToast({ show: true, message, type });
     setTimeout(() => setToast((p) => ({ ...p, show: false })), 3000);
@@ -88,15 +108,23 @@ export default function Payments() {
   const load = useCallback(async () => {
     if (!groupId || !/^\d{4}-\d{2}$/.test(month)) return;
     setLoading(true);
-    try {
-      const res = await api.get("/finance/charges", { params: { group_id: groupId, month } });
-      setRows(res.data?.data ?? []);
-    } catch (e) {
+    const [charges, disc] = await Promise.allSettled([
+      api.get("/finance/charges", { params: { group_id: groupId, month } }),
+      api.get("/finance/discounts", { params: { group_id: groupId } }),
+    ]);
+    if (charges.status === "fulfilled") {
+      setRows(charges.value.data?.data ?? []);
+    } else {
       setRows([]);
-      showToast(errText(e, "To'lovlarni yuklashda xatolik"), "error");
-    } finally {
-      setLoading(false);
+      showToast(errText(charges.reason, "To'lovlarni yuklashda xatolik"), "error");
     }
+    if (disc.status === "fulfilled") {
+      setDiscounts(disc.value.data?.data ?? []);
+    } else {
+      setDiscounts([]);
+      showToast(errText(disc.reason, "Chegirmalarni yuklashda xatolik"), "error");
+    }
+    setLoading(false);
   }, [groupId, month]);
 
   useEffect(() => {
@@ -117,6 +145,88 @@ export default function Payments() {
     }),
     [rows],
   );
+
+  // O'quvchi bo'yicha chegirmalar (eng yangisi birinchi)
+  const discountsByStudent = useMemo(() => {
+    const map = new Map();
+    for (const d of discounts) {
+      if (!map.has(d.student_id)) map.set(d.student_id, []);
+      map.get(d.student_id).push(d);
+    }
+    return map;
+  }, [discounts]);
+
+  const openDiscount = (row) => {
+    setDiscFor(row);
+    setDiscForm({
+      type: "AMOUNT",
+      value: "",
+      reason: "",
+      affects_salary: false, // standart: markaz qoplaydi
+      from_month: month,
+      to_month: "",
+    });
+  };
+  const closeDiscount = () => setDiscFor(null);
+
+  const saveDiscount = async () => {
+    const value = Number(discForm.value);
+    if (!Number.isInteger(value) || value < 1) {
+      showToast("Qiymat butun son bo'lishi kerak", "error");
+      return;
+    }
+    if (discForm.type === "PERCENT" && value > 100) {
+      showToast("Foiz 100 dan oshmaydi", "error");
+      return;
+    }
+    if (!discForm.reason.trim()) {
+      showToast("Sababni kiriting", "error");
+      return;
+    }
+    if (!/^\d{4}-\d{2}$/.test(discForm.from_month)) {
+      showToast("Boshlanish oyini tanlang", "error");
+      return;
+    }
+    if (discForm.to_month && discForm.to_month < discForm.from_month) {
+      showToast("Tugash oyi boshlanish oyidan oldin bo'lmaydi", "error");
+      return;
+    }
+    setSaving(true);
+    try {
+      await api.post("/finance/discounts", {
+        student_id: discFor.student.id,
+        group_id: Number(groupId),
+        type: discForm.type,
+        value,
+        reason: discForm.reason.trim(),
+        affects_salary: discForm.affects_salary,
+        from_month: discForm.from_month,
+        to_month: discForm.to_month || undefined,
+      });
+      showToast("Chegirma berildi");
+      closeDiscount();
+      await load();
+    } catch (e) {
+      showToast(errText(e, "Chegirma berishda xatolik"), "error");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const cancelDiscount = async (d) => {
+    const text = `${d.student?.full_name || "O'quvchi"}: ${discountValue(d)} chegirma bekor qilinsinmi?`;
+    if (!window.confirm(text)) return;
+    setSaving(true);
+    try {
+      await api.patch(`/finance/discounts/${d.id}/cancel`);
+      showToast("Chegirma bekor qilindi");
+      await load();
+    } catch (e) {
+      showToast(errText(e, "Chegirmani bekor qilishda xatolik"), "error");
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const openPay = (row) => {
     setPayFor(row);
@@ -265,6 +375,8 @@ export default function Payments() {
                 {filtered.map((r) => {
                   const st = statusOf(r);
                   const open = expanded === r.student.id;
+                  const sDisc = discountsByStudent.get(r.student.id) || [];
+                  const hasHistory = r.payments.length > 0 || sDisc.length > 0;
                   return (
                     <Fragment key={r.student.id}>
                       <tr className="border-b border-gray-50 dark:border-slate-800 hover:bg-[#f0f4ff]/60 dark:hover:bg-slate-800/60">
@@ -272,12 +384,12 @@ export default function Payments() {
                           <button
                             className="flex items-center gap-1 text-left"
                             onClick={() => setExpanded(open ? null : r.student.id)}
-                            disabled={r.payments.length === 0}
-                            title={r.payments.length ? "To'lovlar tarixi" : ""}
+                            disabled={!hasHistory}
+                            title={hasHistory ? "To'lovlar va chegirmalar tarixi" : ""}
                           >
                             <ExpandMoreIcon
                               className={`w-4 h-4 transition-transform ${open ? "rotate-180" : ""} ${
-                                r.payments.length ? "text-gray-400" : "text-transparent"
+                                hasHistory ? "text-gray-400" : "text-transparent"
                               }`}
                             />
                             {r.student.full_name}
@@ -295,15 +407,25 @@ export default function Payments() {
                           <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${st.cls}`}>{st.text}</span>
                         </td>
                         <td className="py-3 text-right">
-                          {r.debt > 0 && (
-                            <button
-                              onClick={() => openPay(r)}
-                              className="inline-flex items-center gap-1 bg-[#1f39a1] hover:bg-[#162870] text-white text-xs font-medium px-3 py-1.5 rounded-lg transition-all shadow-sm"
-                            >
-                              <AddIcon className="w-4 h-4" />
-                              To'lov
-                            </button>
-                          )}
+                          <div className="inline-flex items-center gap-2">
+                            {isOwner && (
+                              <button
+                                onClick={() => openDiscount(r)}
+                                className="text-xs font-medium px-3 py-1.5 rounded-lg border border-[#1f39a1]/30 text-[#1f39a1] hover:bg-[#f0f4ff] dark:text-blue-400 dark:hover:bg-slate-800 transition-all"
+                              >
+                                Chegirma
+                              </button>
+                            )}
+                            {r.debt > 0 && (
+                              <button
+                                onClick={() => openPay(r)}
+                                className="inline-flex items-center gap-1 bg-[#1f39a1] hover:bg-[#162870] text-white text-xs font-medium px-3 py-1.5 rounded-lg transition-all shadow-sm"
+                              >
+                                <AddIcon className="w-4 h-4" />
+                                To'lov
+                              </button>
+                            )}
+                          </div>
                         </td>
                       </tr>
 
@@ -311,6 +433,36 @@ export default function Payments() {
                         <tr className="bg-gray-50/70 dark:bg-slate-800/50">
                           <td colSpan={7} className="px-6 py-3">
                             <div className="space-y-2">
+                              {sDisc.map((d) => {
+                                const dCancelled = !!d.cancelled_at;
+                                return (
+                                  <div
+                                    key={`d${d.id}`}
+                                    className="flex flex-col md:flex-row md:items-center justify-between gap-2 text-xs bg-[#f0f4ff] dark:bg-slate-900 border border-[#1f39a1]/10 dark:border-slate-800 rounded-lg px-3 py-2"
+                                  >
+                                    <div className={dCancelled ? "line-through text-gray-400" : "text-gray-700 dark:text-slate-200"}>
+                                      <span className="font-semibold text-[#1f39a1] dark:text-blue-400">Chegirma {discountValue(d)}</span>{" "}
+                                      · {d.from_month} — {d.to_month || "muddatsiz"} · {d.reason} ·{" "}
+                                      {d.affects_salary ? "ustoz oyligidan ham" : "markaz qoplaydi"}
+                                    </div>
+                                    <div className="text-gray-500 dark:text-slate-400">
+                                      Berildi: {fmtDateTime(d.created_at)}
+                                      {dCancelled && (
+                                        <span className="text-red-500"> · Bekor qilingan: {fmtDateTime(d.cancelled_at)}</span>
+                                      )}
+                                    </div>
+                                    {!dCancelled && isOwner && (
+                                      <button
+                                        onClick={() => cancelDiscount(d)}
+                                        disabled={saving}
+                                        className="text-red-500 hover:text-red-700 font-medium disabled:opacity-40"
+                                      >
+                                        Bekor qilish
+                                      </button>
+                                    )}
+                                  </div>
+                                );
+                              })}
                               {r.payments.map((p) => {
                                 const cancelled = !!p.cancelled_at;
                                 return (
@@ -444,6 +596,131 @@ export default function Payments() {
           <button
             onClick={savePayment}
             disabled={!form.amount || saving}
+            className="px-5 py-2 text-sm font-medium text-white bg-[#1f39a1] hover:bg-[#162870] rounded-lg transition-all disabled:opacity-40 disabled:cursor-not-allowed shadow-md"
+          >
+            {saving ? "Saqlanmoqda..." : "Saqlash"}
+          </button>
+        </div>
+      </div>
+
+      {/* Chegirma berish paneli */}
+      {discFor && <div className="fixed inset-0 bg-black/20 dark:bg-black/60 z-40" onClick={closeDiscount} />}
+      <div
+        className={`fixed top-0 right-0 h-full w-96 max-w-full bg-white dark:bg-slate-900 shadow-2xl z-50 flex flex-col transition-transform duration-300 ease-in-out ${
+          discFor ? "translate-x-0" : "translate-x-full"
+        }`}
+      >
+        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 dark:border-slate-800">
+          <h3 className="font-semibold text-gray-800 dark:text-blue-400">Chegirma berish</h3>
+          <button onClick={closeDiscount} className="text-gray-400 hover:text-[#1f39a1]">
+            <CloseIcon className="w-5 h-5" />
+          </button>
+        </div>
+
+        {discFor && (
+          <div className="flex-1 px-6 py-6 space-y-5 overflow-y-auto">
+            <div className="rounded-lg bg-[#f0f4ff] dark:bg-slate-800 px-4 py-3 text-sm">
+              <p className="font-medium text-gray-800 dark:text-slate-100">{discFor.student.full_name}</p>
+              <p className="text-xs text-gray-500 dark:text-slate-400 mt-1">
+                Oylik narx: {money(discFor.price)}
+              </p>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 dark:text-blue-400 mb-1.5">Turi</label>
+              <select
+                value={discForm.type}
+                onChange={(e) => setDiscForm({ ...discForm, type: e.target.value, value: "" })}
+                className={inputCls}
+              >
+                {DISCOUNT_TYPES.map((t) => (
+                  <option key={t.value} value={t.value}>
+                    {t.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 dark:text-blue-400 mb-1.5">
+                {discForm.type === "PERCENT" ? "Foiz (1-100)" : "Summa (so'm)"} <span className="text-red-500">*</span>
+              </label>
+              <input
+                type="number"
+                min="1"
+                max={discForm.type === "PERCENT" ? 100 : undefined}
+                value={discForm.value}
+                onChange={(e) => setDiscForm({ ...discForm, value: e.target.value })}
+                placeholder={discForm.type === "PERCENT" ? "50" : "100000"}
+                className={inputCls}
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 dark:text-blue-400 mb-1.5">
+                Sabab <span className="text-red-500">*</span>
+              </label>
+              <input
+                type="text"
+                maxLength={200}
+                value={discForm.reason}
+                onChange={(e) => setDiscForm({ ...discForm, reason: e.target.value })}
+                placeholder="Masalan: aka-uka"
+                className={inputCls}
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 dark:text-blue-400 mb-1.5">Kim qoplaydi?</label>
+              <select
+                value={discForm.affects_salary ? "yes" : "no"}
+                onChange={(e) => setDiscForm({ ...discForm, affects_salary: e.target.value === "yes" })}
+                className={inputCls}
+              >
+                <option value="no">Markaz qoplaydi (ustoz oyligi kamaymaydi)</option>
+                <option value="yes">Ustoz oyligidan ham ushlanadi</option>
+              </select>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-blue-400 mb-1.5">
+                  Boshlanish oyi <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="month"
+                  value={discForm.from_month}
+                  onChange={(e) => setDiscForm({ ...discForm, from_month: e.target.value })}
+                  className={inputCls}
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-blue-400 mb-1.5">Tugash oyi</label>
+                <input
+                  type="month"
+                  min={discForm.from_month || undefined}
+                  value={discForm.to_month}
+                  onChange={(e) => setDiscForm({ ...discForm, to_month: e.target.value })}
+                  className={inputCls}
+                />
+              </div>
+            </div>
+            <p className="text-xs text-gray-400 dark:text-slate-500 -mt-2">
+              Tugash oyi bo'sh qolsa, chegirma bekor qilinguncha amal qiladi.
+            </p>
+          </div>
+        )}
+
+        <div className="flex items-center justify-end gap-3 px-6 py-4 border-t border-gray-100 dark:border-slate-800">
+          <button
+            onClick={closeDiscount}
+            className="px-4 py-2 text-sm text-gray-600 dark:text-slate-400 font-medium rounded-lg hover:bg-gray-100 dark:hover:bg-slate-800"
+          >
+            Bekor qilish
+          </button>
+          <button
+            onClick={saveDiscount}
+            disabled={!discForm.value || !discForm.reason.trim() || saving}
             className="px-5 py-2 text-sm font-medium text-white bg-[#1f39a1] hover:bg-[#162870] rounded-lg transition-all disabled:opacity-40 disabled:cursor-not-allowed shadow-md"
           >
             {saving ? "Saqlanmoqda..." : "Saqlash"}
