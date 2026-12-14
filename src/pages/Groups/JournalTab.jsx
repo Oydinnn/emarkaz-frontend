@@ -1,9 +1,12 @@
-// JournalTab.jsx — Guruh jurnali: talabalar × dars kunlari (faqat ko'rish)
+// JournalTab.jsx — Guruh jurnali: talabalar × dars kunlari.
+// Asosiy admin: darsni bekor qilish/tiklash va kelmaganni "sababli" qilish.
+// Admin va ustoz: kelmagan talaba katagiga izoh (kim, qachon yozgani bilan).
 import { useEffect, useState } from "react";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import CheckIcon from "@mui/icons-material/Check";
 import CloseIcon from "@mui/icons-material/Close";
+import EventBusyIcon from "@mui/icons-material/EventBusy";
 import api from "../../services/axios";
 
 const OY_NOMLARI = [
@@ -47,16 +50,26 @@ const DAY_STYLE = {
   today: "bg-[#1f39a1] text-white cursor-pointer",
   missed: "text-amber-600 hover:bg-white cursor-pointer",
   upcoming: "text-gray-300 cursor-default",
+  cancelled: "bg-gray-100 text-gray-400 line-through cursor-default",
 };
 
 function dayTitle(day) {
   if (day.status === "held") return day.topic || "Dars o'tilgan";
   if (day.status === "today") return "Bugun";
   if (day.status === "missed") return "Yo'qlama kiritilmagan";
+  if (day.status === "cancelled") return `Bekor qilingan: ${day.reason || ""}`;
   return "Hali boshlanmagan";
 }
 
-function Cell({ value }) {
+function Cell({ value, excused, cancelled }) {
+  if (cancelled) return <span className="text-gray-300">·</span>;
+  if (value === false && excused) {
+    return (
+      <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-amber-100 text-amber-600 text-xs font-bold">
+        S
+      </span>
+    );
+  }
   if (value === true) {
     return (
       <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
@@ -72,6 +85,25 @@ function Cell({ value }) {
     );
   }
   return <span className="text-gray-300">–</span>;
+}
+
+const ROLE_LABEL = { ADMIN: "Admin", SUPERADMIN: "Superadmin", TEACHER: "Ustoz" };
+
+function fmtDateTime(iso) {
+  return new Date(iso).toLocaleString("ru-RU", {
+    timeZone: "Asia/Tashkent",
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+function commentsTitle(list) {
+  return list
+    .map((c) => `${c.author_name} (${ROLE_LABEL[c.author_role] || c.author_role}), ${fmtDateTime(c.created_at)}:\n${c.text}`)
+    .join("\n\n");
 }
 
 function Stat({ stat }) {
@@ -92,6 +124,112 @@ export default function JournalTab({ guruh, month, onMonthChange, onOpenDay }) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [reload, setReload] = useState(0);
+
+  // Asosiy admin (bekor qilish va "sababli" tugmalari). Ustoz/oddiy admin uchun false.
+  const [isOwner, setIsOwner] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [cancelDay, setCancelDay] = useState(null); // bekor qilinadigan kun
+  const [reason, setReason] = useState("");
+  const [notice, setNotice] = useState(null); // { text, type }
+  const [cellFor, setCellFor] = useState(null); // { studentId, date } — ochilgan katak
+  const [commentText, setCommentText] = useState("");
+
+  useEffect(() => {
+    let off = false;
+    api
+      .get("/finance/access")
+      .then((res) => {
+        if (!off) setIsOwner(!!res.data?.data?.is_owner);
+      })
+      .catch(() => {
+        if (!off) setIsOwner(false);
+      });
+    return () => {
+      off = true;
+    };
+  }, []);
+
+  const showNotice = (text, type = "success") => {
+    setNotice({ text, type });
+    setTimeout(() => setNotice(null), 3000);
+  };
+  const errText = (e, fallback) => {
+    const m = e?.response?.data?.message;
+    return Array.isArray(m) ? m.join(", ") : m || fallback;
+  };
+
+  const submitCancel = async () => {
+    if (!reason.trim()) return;
+    setBusy(true);
+    try {
+      await api.post("/finance/lesson-cancels", {
+        group_id: guruh.id,
+        date: cancelDay.date,
+        reason: reason.trim(),
+      });
+      showNotice("Dars bekor qilindi");
+      setCancelDay(null);
+      setReason("");
+      setReload((r) => r + 1);
+    } catch (e) {
+      showNotice(errText(e, "Darsni bekor qilishda xatolik"), "error");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const restoreDay = async (day) => {
+    if (!window.confirm(`${day.date} kuni darsi qayta tiklansinmi?`)) return;
+    setBusy(true);
+    try {
+      await api.delete(`/finance/lesson-cancels/${day.cancel_id}`);
+      showNotice("Dars qayta tiklandi");
+      setReload((r) => r + 1);
+    } catch (e) {
+      showNotice(errText(e, "Tiklashda xatolik"), "error");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const addComment = async () => {
+    if (!commentText.trim()) return;
+    setBusy(true);
+    try {
+      await api.post("/attendance/comments", {
+        group_id: guruh.id,
+        student_id: cellFor.studentId,
+        date: cellFor.date,
+        text: commentText.trim(),
+      });
+      showNotice("Izoh saqlandi");
+      setCommentText("");
+      setReload((r) => r + 1);
+    } catch (e) {
+      showNotice(errText(e, "Izohni saqlashda xatolik"), "error");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const toggleExcused = async (student, date, excused) => {
+    setBusy(true);
+    try {
+      await api.patch("/finance/attendance/excused", {
+        group_id: guruh.id,
+        student_id: student.id,
+        date,
+        excused,
+      });
+      showNotice(excused ? "Sababli deb belgilandi" : "Sababsiz deb belgilandi");
+      setReload((r) => r + 1);
+    } catch (e) {
+      showNotice(errText(e, "Saqlashda xatolik"), "error");
+    } finally {
+      setBusy(false);
+    }
+  };
 
   useEffect(() => {
     if (!guruh?.id) return;
@@ -114,7 +252,7 @@ export default function JournalTab({ guruh, month, onMonthChange, onOpenDay }) {
     return () => {
       cancelled = true;
     };
-  }, [guruh?.id, month]);
+  }, [guruh?.id, month, reload]);
 
   const [y, m] = month.split("-").map(Number);
   const days = data?.days ?? [];
@@ -122,8 +260,22 @@ export default function JournalTab({ guruh, month, onMonthChange, onOpenDay }) {
   const canPrev = !data?.range || month > data.range.from;
   const canNext = !data?.range || month < data.range.to;
 
+  const cellStudent = cellFor ? students.find((x) => x.id === cellFor.studentId) : null;
+  const cellExcused = !!cellStudent?.excused?.[cellFor?.date];
+  const cellComments = cellStudent?.comments?.[cellFor?.date] ?? [];
+
   return (
     <div>
+      {notice && (
+        <div
+          className={`fixed top-5 right-5 z-[100] px-4 py-3 rounded-lg shadow-lg text-white text-sm font-medium ${
+            notice.type === "success" ? "bg-green-600" : "bg-red-600"
+          }`}
+        >
+          {notice.text}
+        </div>
+      )}
+
       {/* Oy tanlagich */}
       <div className="mb-4 flex items-center gap-2">
         <button
@@ -181,7 +333,7 @@ export default function JournalTab({ guruh, month, onMonthChange, onOpenDay }) {
                       >
                         <button
                           type="button"
-                          disabled={day.status === "upcoming"}
+                          disabled={day.status === "upcoming" || day.status === "cancelled"}
                           title={dayTitle(day)}
                           onClick={() => onOpenDay(dt)}
                           className={`w-full rounded-lg px-1 py-1.5 transition-colors ${DAY_STYLE[day.status]}`}
@@ -193,6 +345,35 @@ export default function JournalTab({ guruh, month, onMonthChange, onOpenDay }) {
                             {String(dt.getDate()).padStart(2, "0")}
                           </span>
                         </button>
+                        {day.status === "cancelled" && (
+                          <span className="block text-[9px] font-semibold text-gray-400" title={day.reason}>
+                            Bekor
+                          </span>
+                        )}
+                        {isOwner && day.status === "cancelled" && (
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => restoreDay(day)}
+                            className="mt-0.5 text-[9px] font-semibold text-[#1f39a1] hover:underline disabled:opacity-40"
+                          >
+                            Tiklash
+                          </button>
+                        )}
+                        {isOwner && day.status !== "held" && day.status !== "cancelled" && (
+                          <button
+                            type="button"
+                            disabled={busy}
+                            title="Darsni bekor qilish"
+                            onClick={() => {
+                              setCancelDay(day);
+                              setReason("");
+                            }}
+                            className="mt-0.5 inline-flex text-gray-300 hover:text-red-500 disabled:opacity-40"
+                          >
+                            <EventBusyIcon style={{ fontSize: 14 }} />
+                          </button>
+                        )}
                       </th>
                     );
                   })}
@@ -213,11 +394,42 @@ export default function JournalTab({ guruh, month, onMonthChange, onOpenDay }) {
                     <td className="sticky left-0 z-10 bg-white px-4 py-3 font-semibold text-gray-800 group-hover:bg-[#f9faff]">
                       {s.full_name}
                     </td>
-                    {days.map((day) => (
-                      <td key={day.date} className="px-1 py-3 text-center">
-                        <Cell value={s.records[day.date]} />
-                      </td>
-                    ))}
+                    {days.map((day) => {
+                      const value = s.records[day.date];
+                      const excused = !!s.excused?.[day.date];
+                      const cancelled = day.status === "cancelled";
+                      const comments = s.comments?.[day.date] ?? [];
+                      const canOpen = !cancelled && value === false;
+                      return (
+                        <td
+                          key={day.date}
+                          className={`px-1 py-3 text-center ${cancelled ? "bg-gray-50" : ""}`}
+                        >
+                          {canOpen ? (
+                            <button
+                              type="button"
+                              title={
+                                comments.length
+                                  ? commentsTitle(comments)
+                                  : "Bosing: izoh yozish" + (isOwner ? " / sababli qilish" : "")
+                              }
+                              onClick={() => {
+                                setCellFor({ studentId: s.id, date: day.date });
+                                setCommentText("");
+                              }}
+                              className="relative rounded-full hover:ring-2 hover:ring-amber-300"
+                            >
+                              <Cell value={value} excused={excused} />
+                              {comments.length > 0 && (
+                                <span className="absolute -top-1 -right-1 h-0 w-0 border-l-[7px] border-t-[7px] border-l-transparent border-t-red-500" />
+                              )}
+                            </button>
+                          ) : (
+                            <Cell value={value} excused={excused} cancelled={cancelled} />
+                          )}
+                        </td>
+                      );
+                    })}
                     <td className="sticky right-[72px] z-10 w-[72px] min-w-[72px] bg-white px-3 py-3 text-center group-hover:bg-[#f9faff]">
                       <Stat stat={s.month} />
                     </td>
@@ -238,11 +450,161 @@ export default function JournalTab({ guruh, month, onMonthChange, onOpenDay }) {
               <Cell value={false} /> Kelmadi
             </span>
             <span className="inline-flex items-center gap-1.5">
+              <Cell value={false} excused /> Sababli
+            </span>
+            <span className="inline-flex items-center gap-1.5">
               <Cell value={null} /> Ma'lumot yo'q
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="rounded bg-gray-100 px-1.5 text-gray-400 line-through">12</span> Bekor qilingan kun
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="relative inline-block h-3 w-3">
+                <span className="absolute top-0 right-0 h-0 w-0 border-l-[7px] border-t-[7px] border-l-transparent border-t-red-500" />
+              </span>
+              Izoh bor
             </span>
             <span className="text-amber-600">
               To'q sariq sana: dars kuni o'tgan, yo'qlama kiritilmagan
             </span>
+          </div>
+          <p className="mt-2 text-xs text-gray-400">
+            Kelmagan talaba belgisini (✗ yoki S) bosib izoh yozish mumkin; izohni ko'rish uchun
+            sichqonchani belgi ustiga olib boring.
+            {isOwner && " Asosiy admin: kun ostidagi belgini bosib darsni bekor qiladi, oynada esa kelmaganlikni \"sababli\" qiladi."}
+          </p>
+        </>
+      )}
+
+      {/* Kelmagan talaba katagi: izohlar va (asosiy admin) sababli/sababsiz */}
+      {cellFor && cellStudent && (
+        <>
+          <div className="fixed inset-0 bg-black/30 z-40" onClick={() => !busy && setCellFor(null)} />
+          <div className="fixed left-1/2 top-1/2 z-50 w-[420px] max-w-[92vw] max-h-[85vh] overflow-y-auto -translate-x-1/2 -translate-y-1/2 rounded-xl bg-white p-5 shadow-2xl">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 className="text-base font-semibold text-gray-800">{cellStudent.full_name}</h3>
+                <p className="mt-0.5 text-xs text-gray-500">
+                  {cellFor.date} · darsga kelmagan ·{" "}
+                  <span className={cellExcused ? "font-semibold text-amber-600" : "font-semibold text-red-500"}>
+                    {cellExcused ? "sababli" : "sababsiz"}
+                  </span>
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCellFor(null)}
+                className="text-gray-400 hover:text-[#1f39a1]"
+                aria-label="Yopish"
+              >
+                <CloseIcon style={{ fontSize: 20 }} />
+              </button>
+            </div>
+
+            {isOwner && (
+              <div className="mt-4 rounded-lg bg-gray-50 p-3">
+                <p className="text-xs text-gray-500">
+                  {cellExcused
+                    ? "Sababli: paket kurslarda dars saqlanadi."
+                    : "Sababsiz: paket kurslarda dars yonadi."}
+                </p>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => toggleExcused(cellStudent, cellFor.date, !cellExcused)}
+                  className={`mt-2 rounded-lg px-3 py-1.5 text-xs font-medium text-white disabled:opacity-40 ${
+                    cellExcused ? "bg-red-500 hover:bg-red-600" : "bg-amber-500 hover:bg-amber-600"
+                  }`}
+                >
+                  {cellExcused ? "Sababsiz qilish" : "Sababli qilish"}
+                </button>
+              </div>
+            )}
+
+            <div className="mt-4">
+              <p className="text-sm font-medium text-gray-700">Izohlar</p>
+              {cellComments.length === 0 ? (
+                <p className="mt-1 text-xs text-gray-400">Hali izoh yo'q</p>
+              ) : (
+                <ul className="mt-2 space-y-2">
+                  {cellComments.map((c) => (
+                    <li key={c.id} className="rounded-lg border border-gray-100 bg-[#f9faff] px-3 py-2">
+                      <div className="text-[11px] text-gray-500">
+                        <span className="font-semibold text-gray-700">{c.author_name}</span> (
+                        {ROLE_LABEL[c.author_role] || c.author_role}) · {fmtDateTime(c.created_at)}
+                      </div>
+                      <div className="mt-0.5 whitespace-pre-wrap text-sm text-gray-800">{c.text}</div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+
+            <div className="mt-4">
+              <textarea
+                rows={3}
+                maxLength={500}
+                value={commentText}
+                onChange={(e) => setCommentText(e.target.value)}
+                placeholder="Masalan: Telefon qildik, ko'tarmadi"
+                className="w-full resize-none rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-[#1f39a1] focus:outline-none focus:ring-2 focus:ring-[#1f39a1]/20"
+              />
+              <p className="mt-1 text-[11px] text-gray-400">Izoh saqlangach o'zgartirilmaydi va o'chirilmaydi.</p>
+              <div className="mt-2 flex justify-end">
+                <button
+                  type="button"
+                  onClick={addComment}
+                  disabled={busy || !commentText.trim()}
+                  className="rounded-lg bg-[#1f39a1] px-4 py-2 text-sm font-medium text-white hover:bg-[#162870] disabled:opacity-40"
+                >
+                  {busy ? "Saqlanmoqda..." : "Izoh qo'shish"}
+                </button>
+              </div>
+            </div>
+          </div>
+        </>
+      )}
+
+      {/* Darsni bekor qilish oynasi */}
+      {cancelDay && (
+        <>
+          <div className="fixed inset-0 bg-black/30 z-40" onClick={() => !busy && setCancelDay(null)} />
+          <div className="fixed left-1/2 top-1/2 z-50 w-[360px] max-w-[92vw] -translate-x-1/2 -translate-y-1/2 rounded-xl bg-white p-5 shadow-2xl">
+            <h3 className="text-base font-semibold text-gray-800">Darsni bekor qilish</h3>
+            <p className="mt-1 text-xs text-gray-500">
+              {cancelDay.date} kuni dars bo'lmaydi va yo'qlama qilib bo'lmaydi. Oylik kurslarda bu kun
+              oydagi darslar sonidan chiqariladi.
+            </p>
+            <label className="mt-4 block text-sm font-medium text-gray-700">
+              Sabab <span className="text-red-500">*</span>
+            </label>
+            <input
+              type="text"
+              maxLength={200}
+              autoFocus
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              placeholder="Masalan: Yangi yil bayrami"
+              className="mt-1.5 w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-[#1f39a1] focus:outline-none focus:ring-2 focus:ring-[#1f39a1]/20"
+            />
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setCancelDay(null)}
+                disabled={busy}
+                className="rounded-lg px-4 py-2 text-sm text-gray-600 hover:bg-gray-100"
+              >
+                Yopish
+              </button>
+              <button
+                type="button"
+                onClick={submitCancel}
+                disabled={busy || !reason.trim()}
+                className="rounded-lg bg-red-500 px-4 py-2 text-sm font-medium text-white hover:bg-red-600 disabled:opacity-40"
+              >
+                {busy ? "Saqlanmoqda..." : "Bekor qilish"}
+              </button>
+            </div>
           </div>
         </>
       )}
