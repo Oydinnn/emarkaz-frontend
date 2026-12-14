@@ -471,7 +471,7 @@ export default function JournalTab({ guruh, month, onMonthChange, onOpenDay }) {
           <p className="mt-2 text-xs text-gray-400">
             Kelmagan talaba belgisini (✗ yoki S) bosib izoh yozish mumkin; izohni ko'rish uchun
             sichqonchani belgi ustiga olib boring.
-            {isOwner && " Asosiy admin: kun ostidagi belgini bosib darsni bekor qiladi, oynada esa kelmaganlikni \"sababli\" qiladi."}
+            {isOwner && " Asosiy admin: kun ostidagi belgini bosib darsni bekor qiladi, oynada esa kelmaganlikni \"sababli\" (dars saqlanadi) qiladi."}
           </p>
         </>
       )}
@@ -504,9 +504,17 @@ export default function JournalTab({ guruh, month, onMonthChange, onOpenDay }) {
             {isOwner && (
               <div className="mt-4 rounded-lg bg-gray-50 p-3">
                 <p className="text-xs text-gray-500">
-                  {cellExcused
-                    ? "Sababli: paket kurslarda dars saqlanadi."
-                    : "Sababsiz: paket kurslarda dars yonadi."}
+                  {cellExcused ? (
+                    <>
+                      <b className="text-amber-600">Dars saqlanadi:</b> bu dars uchun to'langan pul talabaga
+                      qoladi va keyingi darslar uchun hisobga olinadi.
+                    </>
+                  ) : (
+                    <>
+                      <b className="text-red-500">Dars kuyadi:</b> bu dars uchun to'langan pul o'quv
+                      markazida qoladi.
+                    </>
+                  )}
                 </p>
                 <button
                   type="button"
