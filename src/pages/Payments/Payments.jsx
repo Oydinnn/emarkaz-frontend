@@ -36,6 +36,8 @@ const errText = (e, fallback) => {
 const discountValue = (d) =>
   d.type === "PERCENT" ? `${Number(d.value)}%` : money(d.value);
 
+const ddmm = (iso) => `${iso.slice(8, 10)}.${iso.slice(5, 7)}`;
+
 function statusOf(r) {
   if (r.due <= 0) return { text: "Bepul", cls: "bg-gray-100 text-gray-600" };
   if (r.debt <= 0) return { text: "To'langan", cls: "bg-green-100 text-green-700" };
@@ -376,7 +378,7 @@ export default function Payments() {
                   const st = statusOf(r);
                   const open = expanded === r.student.id;
                   const sDisc = discountsByStudent.get(r.student.id) || [];
-                  const hasHistory = r.payments.length > 0 || sDisc.length > 0;
+                  const hasHistory = r.payments.length > 0 || sDisc.length > 0 || r.credit > 0;
                   return (
                     <Fragment key={r.student.id}>
                       <tr className="border-b border-gray-50 dark:border-slate-800 hover:bg-[#f0f4ff]/60 dark:hover:bg-slate-800/60">
@@ -396,12 +398,33 @@ export default function Payments() {
                           </button>
                         </td>
                         <td className="py-3 pr-3 whitespace-nowrap">{money(r.price)}</td>
-                        <td className="py-3 pr-3 whitespace-nowrap">{r.discount ? money(r.discount) : "—"}</td>
+                        <td className="py-3 pr-3 whitespace-nowrap">
+                          {r.discount || r.credit ? (
+                            <>
+                              {r.discount > 0 && <div>{money(r.discount)}</div>}
+                              {r.credit > 0 && (
+                                <div className="text-xs text-amber-600" title="O'tgan oydagi sababli darslar puli">
+                                  Sababli: −{money(r.credit)}
+                                </div>
+                              )}
+                            </>
+                          ) : (
+                            "—"
+                          )}
+                        </td>
                         <td className="py-3 pr-3 whitespace-nowrap text-green-700 dark:text-green-400">
                           {money(r.paid)}
                         </td>
                         <td className="py-3 pr-3 whitespace-nowrap text-red-600 dark:text-red-400">
-                          {r.debt ? money(r.debt) : "—"}
+                          {r.debt ? (
+                            money(r.debt)
+                          ) : r.overpaid > 0 ? (
+                            <span className="text-green-600 dark:text-green-400" title="To'langan summa shu oy to'lovidan ko'p">
+                              Ortiqcha: {money(r.overpaid)}
+                            </span>
+                          ) : (
+                            "—"
+                          )}
                         </td>
                         <td className="py-3 pr-3">
                           <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${st.cls}`}>{st.text}</span>
@@ -433,6 +456,13 @@ export default function Payments() {
                         <tr className="bg-gray-50/70 dark:bg-slate-800/50">
                           <td colSpan={7} className="px-6 py-3">
                             <div className="space-y-2">
+                              {r.credit > 0 && (
+                                <div className="text-xs bg-amber-50 dark:bg-slate-900 border border-amber-200 dark:border-slate-800 rounded-lg px-3 py-2 text-gray-700 dark:text-slate-200">
+                                  <span className="font-semibold text-amber-600">Sababli darslar puli {money(r.credit)}</span>{" "}
+                                  · {r.credit_from} oyidagi {r.credit_dates.length} ta sababli dars (
+                                  {r.credit_dates.map(ddmm).join(", ")}) → shu oy to'lovidan ayrildi
+                                </div>
+                              )}
                               {sDisc.map((d) => {
                                 const dCancelled = !!d.cancelled_at;
                                 return (
