@@ -16,7 +16,14 @@ const emptyForm = {
   courseDuration: "",
   price: "",
   description: "",
+  billingType: "MONTHLY",
+  packageLessons: "8",
 };
+
+const billingPayload = (data) =>
+  data.billingType === "PACKAGE"
+    ? { billing_type: "PACKAGE", package_lessons: parseInt(data.packageLessons) }
+    : { billing_type: "MONTHLY", package_lessons: null };
 
 export default function Courses() {
   const [courses, setCourses] = useState([]);
@@ -66,6 +73,7 @@ export default function Courses() {
         price: Number(courseData.price),
         duration_month: parseInt(courseData.courseDuration),
         duration_hours: parseInt(courseData.lessonDuration),
+        ...billingPayload(courseData),
       };
 
       const res = await api.post("/courses", payload);
@@ -88,6 +96,7 @@ export default function Courses() {
         price: Number(courseData.price),
         duration_month: parseInt(courseData.courseDuration),
         duration_hours: parseInt(courseData.lessonDuration),
+        ...billingPayload(courseData),
       };
 
       const res = await api.patch(`/courses/${id}`, payload);
@@ -142,6 +151,8 @@ export default function Courses() {
         : "",
       price: course.price?.toString() || "",
       description: course.description || "",
+      billingType: course.billing_type || "MONTHLY",
+      packageLessons: course.package_lessons ? String(course.package_lessons) : "8",
     });
     setDrawerOpen(true);
   };
@@ -154,6 +165,13 @@ export default function Courses() {
 
   const handleSave = async () => {
     if (!form.name.trim()) return;
+    if (form.billingType === "PACKAGE") {
+      const n = Number(form.packageLessons);
+      if (!Number.isInteger(n) || n < 1 || n > 50) {
+        showToast("Paketdagi darslar soni 1 dan 50 gacha butun son bo'lishi kerak", "error");
+        return;
+      }
+    }
 
     if (editCourse) {
       const success = await updateCourse(editCourse.id, form);
@@ -272,6 +290,11 @@ export default function Courses() {
                   <span className="text-xs px-2 py-0.5 bg-white/70 dark:bg-slate-700/50 border border-gray-200 dark:border-slate-600 rounded-md text-gray-600 dark:text-slate-400 font-medium">
                     {course.price} so'm
                   </span>
+                  <span className="text-xs px-2 py-0.5 bg-[#f0f4ff] dark:bg-slate-700 border border-[#1f39a1]/20 dark:border-slate-600 rounded-md text-[#1f39a1] dark:text-blue-400 font-medium">
+                    {course.billing_type === "PACKAGE"
+                      ? `Paket · ${course.package_lessons} dars`
+                      : "Oylik"}
+                  </span>
                 </div>
               </div>
             ))}
@@ -357,7 +380,38 @@ export default function Courses() {
 
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-blue-400 mb-1.5">
-              Narx (so'm)
+              To'lov turi
+            </label>
+            <select
+              value={form.billingType}
+              onChange={(e) => setForm({ ...form, billingType: e.target.value })}
+              className="w-full border border-gray-200 dark:border-slate-700 rounded-lg px-3 py-2.5 text-sm text-gray-800 dark:text-slate-50 dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1f39a1]/30 dark:focus:ring-blue-500/30 focus:border-[#1f39a1] dark:focus:border-blue-500 transition-all"
+            >
+              <option value="MONTHLY">Oylik (har oy to'lanadi)</option>
+              <option value="PACKAGE">Paket (har N ta dars uchun to'lanadi)</option>
+            </select>
+          </div>
+
+          {form.billingType === "PACKAGE" && (
+            <div>
+              <label className="block text-sm font-medium text-gray-700 dark:text-blue-400 mb-1.5">
+                Paketdagi darslar soni
+              </label>
+              <input
+                type="number"
+                min="1"
+                max="50"
+                value={form.packageLessons}
+                onChange={(e) => setForm({ ...form, packageLessons: e.target.value })}
+                placeholder="8"
+                className="w-full border border-gray-200 dark:border-slate-700 rounded-lg px-3 py-2.5 text-sm text-gray-800 dark:text-slate-50 dark:bg-slate-800 placeholder-gray-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-[#1f39a1]/30 dark:focus:ring-blue-500/30 focus:border-[#1f39a1] dark:focus:border-blue-500 transition-all"
+              />
+            </div>
+          )}
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 dark:text-blue-400 mb-1.5">
+              {form.billingType === "PACKAGE" ? "Paket narxi (so'm)" : "Oylik narx (so'm)"}
             </label>
             <div className="relative">
               <MonetizationOnIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 dark:text-slate-500" />
