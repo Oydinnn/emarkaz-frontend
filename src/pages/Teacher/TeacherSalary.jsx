@@ -86,7 +86,7 @@ export default function TeacherSalary() {
               </div>
 
               <p className="text-xs text-gray-400 mb-5">
-                Har bir talaba uchun: stavka ÷ oydagi dars kunlari × talaba kelgan darslar.
+                Har bir talaba uchun: stavka ÷ oydagi dars kunlari × talaba kelgan darslar. Paket kurslarda: paket bo'yicha summa ÷ paketdagi darslar × talaba kelgan darslar.
                 {isCurrent && " Oy hali tugamagan: summa keyingi darslar bilan o'zgaradi."}
               </p>
 
@@ -108,7 +108,7 @@ export default function TeacherSalary() {
                           <span className="flex items-center gap-2 font-medium text-gray-800 dark:text-slate-100">
                             <ExpandMoreIcon className={`text-gray-400 transition-transform ${isOpen ? "rotate-180" : ""}`} />
                             {g.group}
-                            <span className="text-xs text-gray-400 font-normal">{g.students.length} ta talaba</span>
+                            <span className="text-xs text-gray-400 font-normal">{new Set(g.students.map((s) => s.student)).size} ta talaba</span>
                           </span>
                           <span className="font-semibold text-gray-800 dark:text-slate-100">{money(g.amount)}</span>
                         </button>
@@ -130,9 +130,14 @@ export default function TeacherSalary() {
                                   >
                                     <td className="py-2 pr-3">
                                       {s.student}
-                                      {s.month !== month && (
+                                      {!s.package_no && s.month !== month && (
                                         <span className="ml-2 text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-700">
                                           Tuzatish ({s.month})
+                                        </span>
+                                      )}
+                                      {s.package_no && (
+                                        <span className="ml-2 text-[10px] px-1.5 py-0.5 rounded bg-blue-50 text-[#1f39a1]">
+                                          {s.package_no}-paket
                                         </span>
                                       )}
                                     </td>

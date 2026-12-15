@@ -235,7 +235,7 @@ export default function Payroll() {
                           </thead>
                           <tbody>
                             {items.map((i) => {
-                              const correction = i.month !== month;
+                              const correction = !i.package_no && i.month !== month;
                               return (
                                 <Fragment key={`${i.charge_id}-${i.month}`}>
                                   <tr className="border-t border-gray-100 dark:border-slate-700 text-gray-700 dark:text-slate-200">
@@ -248,6 +248,14 @@ export default function Payroll() {
                                           title="Tasdiqlangan oydan keyingi o'zgarish (kech to'lov, yo'qlama tuzatish va h.k.)"
                                         >
                                           Tuzatish ({i.month})
+                                        </span>
+                                      )}
+                                      {i.package_no && (
+                                        <span
+                                          className="ml-2 text-[10px] px-1.5 py-0.5 rounded bg-blue-50 text-[#1f39a1]"
+                                          title="Paket kurs: faqat talaba kelgan darslar uchun (paket summasi / paketdagi darslar)"
+                                        >
+                                          {i.package_no}-paket
                                         </span>
                                       )}
                                     </td>
