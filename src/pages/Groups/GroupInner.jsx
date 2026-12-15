@@ -17,6 +17,7 @@ import GroupLessonDay from "./GroupLessonDay";
 import GroupLessons from "./GroupLessons";
 import TeacherRates from "./TeacherRates";
 import GroupStudents from "./GroupStudents";
+import { scheduleText } from "./dayTimes";
 
 // ─── Hafta kunlari ──────────────────────────────────────────────
 const WEEK_DAY_MAP = {
@@ -200,7 +201,7 @@ function ParametrlarContent({ guruh }) {
   const rows = [
     { label: "Kurs", value: kursNomi },
     { label: "Dars kunlari", value: darsKunlari },
-    { label: "Dars vaqti", value: guruh.start_time || "—" },
+    { label: "Dars vaqti", value: scheduleText(guruh) },
     { label: "Xona", value: guruh.room || "—" },
     { label: "Xona sig'imi", value: guruh.room_capacity ?? "—" },
     { label: "Boshlanish sanasi", value: boshlanishSanasi },
@@ -423,7 +424,7 @@ function DarsJadvaliContent({ guruh, onDayClick }) {
               </span>
               <span className="text-sm text-gray-500 flex items-center gap-1 shrink-0">
                 <AccessTimeIcon style={{ fontSize: 14, color: "#1f39a1" }} />
-                {guruh.start_time} dan
+                {scheduleText(guruh)} dan
               </span>
               <span className="text-sm text-gray-400 flex-1">
                 {new Date(guruh.start_date).toLocaleDateString("ru-RU")}

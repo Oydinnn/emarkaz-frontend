@@ -7,6 +7,7 @@ import Alert from "@mui/material/Alert";
 import Snackbar from "@mui/material/Snackbar";
 import api from "../../services/axios";
 import { useAuth } from "../../contexts/AuthContext";
+import { timeForDay, weekDayOf } from "./dayTimes";
 
 // Hafta kunlari va oylar (GroupInner.jsx bilan bir xil)
 const OY_NOMLARI = [
@@ -104,7 +105,8 @@ function getLessonWindowStatus(guruh) {
   if (Array.isArray(guruh.week_day) && !guruh.week_day.includes(now.weekDay)) {
     return "notday";
   }
-  const [h, m] = guruh.start_time.split(":").map(Number);
+  // Bugungi kun vaqti (kunlarga qarab boshqa vaqt bo'lishi mumkin)
+  const [h, m] = timeForDay(guruh, now.weekDay).split(":").map(Number);
   const start = h * 60 + m;
   const end = start + duration;
   if (now.minutes < start) return "before";
@@ -374,9 +376,11 @@ export default function GroupLessonDay({ date, guruh, onBack }) {
   }
 
   const durationMinutes = getLessonDurationMinutes(guruh);
+  // Shu dars sanasining vaqti (kunlarga qarab boshqa vaqt bo'lishi mumkin)
+  const lessonStart = timeForDay(guruh, weekDayOf(d)) || "09:30";
   let endTimeText = guruh.end_time || "12:30";
   if (guruh.start_time && durationMinutes) {
-    const [sh, sm] = guruh.start_time.split(":").map(Number);
+    const [sh, sm] = lessonStart.split(":").map(Number);
     endTimeText = minutesToHHMM(sh * 60 + sm + Math.round(durationMinutes));
   }
 
@@ -495,7 +499,7 @@ export default function GroupLessonDay({ date, guruh, onBack }) {
                 Dars vaqti
               </p>
               <p className="text-xs font-bold text-gray-700 leading-tight">
-                {guruh.start_time || "09:30"} - {endTimeText}
+                {lessonStart} - {endTimeText}
               </p>
             </div>
             <div>
@@ -639,7 +643,7 @@ export default function GroupLessonDay({ date, guruh, onBack }) {
                         {s.full_name}
                       </div>
                       <div className="w-24 text-sm font-semibold text-gray-600 text-center">
-                        {guruh.start_time || "09:30"}
+                        {lessonStart}
                       </div>
                       <div className="w-20 flex justify-center">
                         <button

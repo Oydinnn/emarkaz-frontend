@@ -18,6 +18,7 @@ import RefreshIcon from "@mui/icons-material/Refresh";
 import ToggleOnIcon from "@mui/icons-material/ToggleOn";
 import ToggleOffIcon from "@mui/icons-material/ToggleOff";
 import api from "../../services/axios";
+import { DayTimesEditor, cleanDayTimes, scheduleText } from "./dayTimes";
 
 // ============================================================
 // JADVAL USTUNLARI — header va row uchun bir xil kenglik
@@ -75,6 +76,7 @@ function GuruhQoshishModal({ onClose, onSave, options  }) {
     start_date: "",
     week_day: [], // ["MONDAY", "TUESDAY"]
     start_time: "09:00",
+    day_times: null, // { SUNDAY: "15:00" } — kunlarga qarab boshqa vaqt
     max_student: 20,
     teachers: [], // [2, 5] kabi ID'lar massivi
     students: [], // [1, 2] kabi ID'lar massivi
@@ -257,6 +259,14 @@ function GuruhQoshishModal({ onClose, onSave, options  }) {
             </div>
           </div>
 
+          <DayTimesEditor
+            weekDays={forma.week_day}
+            startTime={forma.start_time}
+            value={forma.day_times}
+            onChange={(v) => setForma((f) => ({ ...f, day_times: v }))}
+            inputCls={inputCls}
+          />
+
           {/* O'qituvchilar tanlovi */}
           <div>
             <label className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">
@@ -385,6 +395,7 @@ function GuruhTahrirlashModal({ guruh, onClose, onSave, options  }) {
     start_time: /^\d{2}:\d{2}/.test(guruh.start_time ?? "")
       ? guruh.start_time.slice(0, 5)
       : "09:00",
+    day_times: guruh.day_times || null,
     max_student: guruh.max_student || 20,
     teachers: guruh.teachers?.map((t) => t.id).filter((id) => id) || [],
     students: guruh.students?.map((s) => s.id).filter((id) => id) || [],
@@ -568,6 +579,14 @@ function GuruhTahrirlashModal({ guruh, onClose, onSave, options  }) {
             </div>
           </div>
 
+          <DayTimesEditor
+            weekDays={forma.week_day}
+            startTime={forma.start_time}
+            value={forma.day_times}
+            onChange={(v) => setForma((f) => ({ ...f, day_times: v }))}
+            inputCls={inputCls}
+          />
+
           {/* O'qituvchilar */}
           <div>
             <label className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">
@@ -739,7 +758,7 @@ function GuruhKorishModal({ guruh, onClose }) {
             <div className="bg-gray-50 rounded-xl p-4">
               <p className="text-xs text-gray-400 mb-1">Dars vaqti</p>
 
-              <p className="font-semibold text-[#4a5568]">{guruh.start_time}</p>
+              <p className="font-semibold text-[#4a5568]">{scheduleText(guruh)}</p>
             </div>
           </div>
 
@@ -922,6 +941,7 @@ export default function Groups() {
         start_date: formaData.start_date,
         week_day: formaData.week_day, // ["MONDAY", "TUESDAY"]
         start_time: formaData.start_time,
+        day_times: cleanDayTimes(formaData.day_times, formaData.week_day, formaData.start_time),
         max_student: Number(formaData.max_student) || 20,
         teachers: formaData.teachers, // [2, 5]
         students: formaData.students, // [1, 2]
@@ -1122,7 +1142,7 @@ export default function Groups() {
                 {/* Dars vaqti */}
                 <div className="flex-1 px-1">
                   <p className="text-sm font-medium text-[#4a5568]">
-                    {guruh.start_time}
+                    {scheduleText(guruh)}
                   </p>
                   <p className="text-xs text-gray-400 mt-0.5">
                     {guruh.weekDay?.join(", ")}
@@ -1244,6 +1264,13 @@ export default function Groups() {
                 formaData.start_time !== original.start_time?.slice(0, 5)
               )
                 payload.start_time = formaData.start_time;
+
+              // Kunlarga qarab vaqt: o'zgargan bo'lsa yuboramiz (null = hamma kun asosiy vaqtda)
+              const nextDayTimes = cleanDayTimes(
+                formaData.day_times, formaData.week_day, formaData.start_time,
+              );
+              if (JSON.stringify(nextDayTimes) !== JSON.stringify(original.day_times ?? null))
+                payload.day_times = nextDayTimes;
 
               // start_date — har doim yuboramiz (bo'sh bo'lmasa)
               if (formaData.start_date)
