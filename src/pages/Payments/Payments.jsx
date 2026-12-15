@@ -339,6 +339,11 @@ export default function Payments() {
                               }`}
                             />
                             {r.student.full_name}
+                            {r.archived && (
+                              <span className="ml-1.5 text-[10px] font-medium px-1.5 py-0.5 rounded bg-gray-100 text-gray-500 dark:bg-slate-800 dark:text-slate-400">
+                                arxiv
+                              </span>
+                            )}
                           </button>
                         </td>
                         <td className="py-3 pr-3 whitespace-nowrap">{money(r.price)}</td>

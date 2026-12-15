@@ -16,6 +16,7 @@ import api from "../../services/axios";
 import GroupLessonDay from "./GroupLessonDay";
 import GroupLessons from "./GroupLessons";
 import TeacherRates from "./TeacherRates";
+import GroupStudents from "./GroupStudents";
 
 // ─── Hafta kunlari ──────────────────────────────────────────────
 const WEEK_DAY_MAP = {
@@ -613,6 +614,13 @@ export default function GroupInner() {
       });
   }, [id]);
 
+  // Talaba arxivlangan/qaytarilganda guruh ma'lumotini jimgina yangilash
+  const refreshGroup = () =>
+    api
+      .get(`/groups/${id}`)
+      .then((res) => setGuruh(res.data?.data ?? res.data ?? null))
+      .catch(() => {});
+
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-50/50 flex items-center justify-center">
@@ -711,6 +719,8 @@ export default function GroupInner() {
                 <ParametrlarContent guruh={guruh} />
               </Accordion>
             </div>
+
+            <GroupStudents guruh={guruh} onChanged={refreshGroup} />
 
             <TeacherRates guruh={guruh} />
 

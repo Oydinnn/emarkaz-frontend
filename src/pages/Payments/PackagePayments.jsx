@@ -223,6 +223,11 @@ export default function PackagePayments({ group, isOwner, search, showToast: sho
                             className={`w-5 h-5 text-gray-400 transition-transform ${open ? "rotate-180" : ""}`}
                           />
                           {r.student.full_name}
+                          {r.archived && (
+                            <span className="ml-1.5 text-[10px] font-medium px-1.5 py-0.5 rounded bg-gray-100 text-gray-500 dark:bg-slate-800 dark:text-slate-400">
+                            arxiv
+                            </span>
+                          )}
                         </button>
                       </td>
                       <td className="py-3 pr-3 whitespace-nowrap">
