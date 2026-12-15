@@ -390,6 +390,7 @@ export default function StudentGroups() {
       {profileModalOpen && user && (
         <StudentShowModal
           student={user}
+          self
           onClose={() => setProfileModalOpen(false)}
           onEdit={() => {}}
         />

@@ -128,7 +128,7 @@ function AttendanceBar({ stat }) {
   );
 }
 
-export default function StudentShowModal({ student, onClose, onEdit }) {
+export default function StudentShowModal({ student, onClose, onEdit, self = false }) {
   const [detail, setDetail] = useState(null);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
@@ -141,7 +141,8 @@ export default function StudentShowModal({ student, onClose, onEdit }) {
     setFailed(false);
     setDetail(null);
     api
-      .get(`/students/${student.id}/profile`)
+      // Talaba o'zi ochsa — o'z profili manzili (admin manzili talabaga yopiq)
+      .get(self ? "/students/my/profile" : `/students/${student.id}/profile`)
       .then((res) => {
         if (!cancelled) setDetail(res.data?.data ?? null);
       })
@@ -154,7 +155,7 @@ export default function StudentShowModal({ student, onClose, onEdit }) {
     return () => {
       cancelled = true;
     };
-  }, [student?.id]);
+  }, [student?.id, self]);
 
   // Hide Edit button when onEdit is a no-op empty function or not provided
   const showEdit =

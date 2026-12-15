@@ -418,8 +418,20 @@ export default function JournalTab({ guruh, month, onMonthChange, onOpenDay }) {
                     key={s.id}
                     className="group border-t border-gray-50 hover:bg-[#f9faff]"
                   >
-                    <td className="sticky left-0 z-10 bg-white px-4 py-3 font-semibold text-gray-800 group-hover:bg-[#f9faff]">
+                    <td
+                      className={`sticky left-0 z-10 bg-white px-4 py-3 font-semibold group-hover:bg-[#f9faff] ${
+                        s.archived ? "text-gray-400" : "text-gray-800"
+                      }`}
+                    >
                       {s.full_name}
+                      {s.archived && (
+                        <span
+                          className="ml-1.5 text-[10px] font-medium px-1.5 py-0.5 rounded bg-gray-100 text-gray-500"
+                          title="Talaba guruhdan chiqarilgan (arxiv). Faqat belgisi bor oylarda ko'rinadi."
+                        >
+                          arxiv
+                        </span>
+                      )}
                     </td>
                     {days.map((day) => {
                       const value = s.records[day.date];
