@@ -1,5 +1,5 @@
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
-import { useRef, useEffect } from "react";
+import { useRef, useEffect, useState } from "react";
 import Logo from "../assets/imgs/logo.png";
 
 // MUI Icons import
@@ -19,7 +19,9 @@ import { useSidebar } from "../contexts/SidebarContext";
 import { useLanguage } from "../contexts/LanguageContext";
 import BusinessIcon from "@mui/icons-material/Business";
 import PaymentsIcon from "@mui/icons-material/Payments";
+import AccountBalanceWalletIcon from "@mui/icons-material/AccountBalanceWallet";
 import { useAuth } from "../contexts/AuthContext";
+import api from "../services/axios";
 
 export default function Sidebar() {
   const location = useLocation();
@@ -29,6 +31,19 @@ export default function Sidebar() {
   const { t } = useLanguage();
   const { role } = useAuth();
   const isSuperAdmin = (role || localStorage.getItem("role")) === "SUPERADMIN";
+
+  // "Oyliklar" faqat filialning asosiy adminiga (va SUPERADMIN ga) ko'rinadi
+  const [isOwner, setIsOwner] = useState(false);
+  useEffect(() => {
+    let off = false;
+    api
+      .get("/finance/access")
+      .then((res) => !off && setIsOwner(!!res.data?.data?.is_owner))
+      .catch(() => !off && setIsOwner(false));
+    return () => {
+      off = true;
+    };
+  }, []);
 
   const dropdownRef = useRef(null);
   const prevSettingsActive = useRef(false);
@@ -54,6 +69,9 @@ export default function Sidebar() {
       icon: PaymentsIcon,
       path: "/payments",
     },
+    ...(isOwner
+      ? [{ id: "payroll", name: "Oyliklar", icon: AccountBalanceWalletIcon, path: "/payroll" }]
+      : []),
       ...(isSuperAdmin
     ? [{ id: "branches", name: "Filiallar", icon: BusinessIcon, path: "/branches" }]
     : []),

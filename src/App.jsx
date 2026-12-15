@@ -24,6 +24,7 @@ const AcceptedHomework = lazy(() => import("./pages/Groups/acceptedHomework"));
 const RejectedHomework = lazy(() => import("./pages/Groups/rejectedHomework"));
 const Students = lazy(() => import("./pages/Student/Students"));
 const Payments = lazy(() => import("./pages/Payments/Payments"));
+const Payroll = lazy(() => import("./pages/Payroll/Payroll"));
 const Courses = lazy(() => import("./pages/Settings/Courses"));
 const Rooms = lazy(() => import("./pages/Settings/Rooms"));
 const Staff = lazy(() => import("./pages/Settings/Staff"));
@@ -232,6 +233,7 @@ function App() {
                               <Route path="groups/:id" element={<GroupInner />} />
                               <Route path="students" element={<Students />} />
                               <Route path="payments" element={<Payments />} />
+                              <Route path="payroll" element={<Payroll />} />
 
                               {/* Settings (Boshqarish) nested yo'llari */}
                               <Route path="settings" element={<SettingsIndex />}>
