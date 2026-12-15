@@ -61,8 +61,15 @@ function dayTitle(day) {
   return "Hali boshlanmagan";
 }
 
-function Cell({ value, excused, cancelled }) {
+function Cell({ value, excused, cancelled, trial }) {
   if (cancelled) return <span className="text-gray-300">·</span>;
+  if (value === true && trial) {
+    return (
+      <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-purple-100 text-purple-600 text-xs font-bold">
+        P
+      </span>
+    );
+  }
   if (value === false && excused) {
     return (
       <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-amber-100 text-amber-600 text-xs font-bold">
@@ -213,6 +220,24 @@ export default function JournalTab({ guruh, month, onMonthChange, onOpenDay }) {
     }
   };
 
+  const toggleTrial = async (student, date, isTrial) => {
+    setBusy(true);
+    try {
+      await api.patch("/finance/attendance/trial", {
+        group_id: guruh.id,
+        student_id: student.id,
+        date,
+        is_trial: isTrial,
+      });
+      showNotice(isTrial ? "Probniy dars deb belgilandi" : "Oddiy dars qilindi");
+      setReload((r) => r + 1);
+    } catch (e) {
+      showNotice(errText(e, "Saqlashda xatolik"), "error");
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const toggleExcused = async (student, date, excused) => {
     setBusy(true);
     try {
@@ -262,6 +287,8 @@ export default function JournalTab({ guruh, month, onMonthChange, onOpenDay }) {
 
   const cellStudent = cellFor ? students.find((x) => x.id === cellFor.studentId) : null;
   const cellExcused = !!cellStudent?.excused?.[cellFor?.date];
+  const cellPresent = cellStudent?.records?.[cellFor?.date] === true;
+  const cellTrial = !!cellStudent?.trial?.[cellFor?.date];
   const cellComments = cellStudent?.comments?.[cellFor?.date] ?? [];
 
   return (
@@ -399,7 +426,8 @@ export default function JournalTab({ guruh, month, onMonthChange, onOpenDay }) {
                       const excused = !!s.excused?.[day.date];
                       const cancelled = day.status === "cancelled";
                       const comments = s.comments?.[day.date] ?? [];
-                      const canOpen = !cancelled && value === false;
+                      const trial = !!s.trial?.[day.date];
+                      const canOpen = !cancelled && (value === false || value === true);
                       return (
                         <td
                           key={day.date}
@@ -409,9 +437,13 @@ export default function JournalTab({ guruh, month, onMonthChange, onOpenDay }) {
                             <button
                               type="button"
                               title={
-                                comments.length
-                                  ? commentsTitle(comments)
-                                  : "Bosing: izoh yozish" + (isOwner ? " / sababli qilish" : "")
+                                value === true
+                                  ? trial
+                                    ? "Probniy dars (bepul). Bosing: oddiy darsga qaytarish"
+                                    : "Bosing: probniy dars qilish"
+                                  : comments.length
+                                    ? commentsTitle(comments)
+                                    : "Bosing: izoh yozish" + (isOwner ? " / sababli qilish" : "")
                               }
                               onClick={() => {
                                 setCellFor({ studentId: s.id, date: day.date });
@@ -419,7 +451,7 @@ export default function JournalTab({ guruh, month, onMonthChange, onOpenDay }) {
                               }}
                               className="relative rounded-full hover:ring-2 hover:ring-amber-300"
                             >
-                              <Cell value={value} excused={excused} />
+                              <Cell value={value} excused={excused} trial={trial} />
                               {comments.length > 0 && (
                                 <span className="absolute -top-1 -right-1 h-0 w-0 border-l-[7px] border-t-[7px] border-l-transparent border-t-red-500" />
                               )}
@@ -453,6 +485,9 @@ export default function JournalTab({ guruh, month, onMonthChange, onOpenDay }) {
               <Cell value={false} excused /> Sababli
             </span>
             <span className="inline-flex items-center gap-1.5">
+              <Cell value trial /> Probniy (bepul)
+            </span>
+            <span className="inline-flex items-center gap-1.5">
               <Cell value={null} /> Ma'lumot yo'q
             </span>
             <span className="inline-flex items-center gap-1.5">
@@ -470,14 +505,67 @@ export default function JournalTab({ guruh, month, onMonthChange, onOpenDay }) {
           </div>
           <p className="mt-2 text-xs text-gray-400">
             Kelmagan talaba belgisini (✗ yoki S) bosib izoh yozish mumkin; izohni ko'rish uchun
-            sichqonchani belgi ustiga olib boring.
+            sichqonchani belgi ustiga olib boring. Kelgan talaba belgisini (✓) bosib darsni probniy
+            (bepul) qilish mumkin.
             {isOwner && " Asosiy admin: kun ostidagi belgini bosib darsni bekor qiladi, oynada esa kelmaganlikni \"sababli\" (dars saqlanadi) qiladi."}
           </p>
         </>
       )}
 
       {/* Kelmagan talaba katagi: izohlar va (asosiy admin) sababli/sababsiz */}
-      {cellFor && cellStudent && (
+      {cellFor && cellStudent && cellPresent && (
+        <>
+          <div className="fixed inset-0 bg-black/30 z-40" onClick={() => !busy && setCellFor(null)} />
+          <div className="fixed left-1/2 top-1/2 z-50 w-[380px] max-w-[92vw] -translate-x-1/2 -translate-y-1/2 rounded-xl bg-white p-5 shadow-2xl">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 className="text-base font-semibold text-gray-800">{cellStudent.full_name}</h3>
+                <p className="mt-0.5 text-xs text-gray-500">
+                  {cellFor.date} · darsga kelgan ·{" "}
+                  <span className={cellTrial ? "font-semibold text-purple-600" : "font-semibold text-green-600"}>
+                    {cellTrial ? "probniy dars" : "oddiy dars"}
+                  </span>
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCellFor(null)}
+                className="text-gray-400 hover:text-[#1f39a1]"
+                aria-label="Yopish"
+              >
+                <CloseIcon style={{ fontSize: 20 }} />
+              </button>
+            </div>
+            <div className="mt-4 rounded-lg bg-gray-50 p-3">
+              <p className="text-xs text-gray-500">
+                {cellTrial ? (
+                  <>
+                    <b className="text-purple-600">Probniy dars:</b> bepul, ustozga pul yozilmaydi, paketdan
+                    ayrilmaydi.
+                  </>
+                ) : (
+                  <>
+                    <b className="text-green-600">Oddiy dars:</b> ustozga haq yoziladi, paket kursda paketdan
+                    ayriladi.
+                  </>
+                )}
+              </p>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => toggleTrial(cellStudent, cellFor.date, !cellTrial)}
+                className={`mt-2 rounded-lg px-3 py-1.5 text-xs font-medium text-white disabled:opacity-40 ${
+                  cellTrial ? "bg-green-600 hover:bg-green-700" : "bg-purple-600 hover:bg-purple-700"
+                }`}
+              >
+                {cellTrial ? "Oddiy darsga qaytarish" : "Probniy dars qilish"}
+              </button>
+            </div>
+          </div>
+        </>
+      )}
+
+      {cellFor && cellStudent && !cellPresent && (
         <>
           <div className="fixed inset-0 bg-black/30 z-40" onClick={() => !busy && setCellFor(null)} />
           <div className="fixed left-1/2 top-1/2 z-50 w-[420px] max-w-[92vw] max-h-[85vh] overflow-y-auto -translate-x-1/2 -translate-y-1/2 rounded-xl bg-white p-5 shadow-2xl">
