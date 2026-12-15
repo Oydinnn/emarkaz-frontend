@@ -11,6 +11,7 @@ import GroupIcon from "@mui/icons-material/Group";
 import VisibilityIcon from "@mui/icons-material/Visibility";
 import CloseIcon from "@mui/icons-material/Close";
 import AddIcon from "@mui/icons-material/Add";
+import { scheduleText, sortDays } from "../Groups/dayTimes";
 
 function GuruhKorishModal({ guruh, onClose }) {
   if (!guruh) return null;
@@ -95,7 +96,7 @@ function GuruhKorishModal({ guruh, onClose }) {
             <div className="bg-gray-50 dark:bg-slate-800 rounded-xl p-4">
               <p className="text-xs text-gray-400 mb-1">Dars vaqti</p>
               <p className="font-semibold text-[#4a5568] dark:text-gray-200">
-                {guruh.startTime || "—"}
+                {scheduleText({ start_time: guruh.startTime, day_times: guruh.day_times }, guruh.weekDay)}
               </p>
             </div>
           </div>
@@ -106,7 +107,7 @@ function GuruhKorishModal({ guruh, onClose }) {
                 Dars kunlari
               </p>
               <div className="flex flex-wrap gap-2">
-                {guruh.weekDay.map((day, i) => (
+                {sortDays(guruh.weekDay).map((day, i) => (
                   <span
                     key={i}
                     className="px-3 py-1 rounded-full bg-[#1f39a1] dark:bg-blue-600 text-white text-xs"

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Close, Edit } from "@mui/icons-material";
 import api from "../../services/axios";
+import { hasDayTimes, scheduleRangeText } from "../Groups/dayTimes";
 
 function getPhotoUrl(photo) {
   if (!photo) return null;
@@ -369,7 +370,9 @@ export default function StudentShowModal({ student, onClose, onEdit }) {
                           <div>
                             <p className="text-xs text-gray-400">Dars vaqti</p>
                             <p className="font-medium text-[#4a5568] dark:text-gray-200">
-                              {timeRange(g.start_time, g.duration_minutes)}
+                              {hasDayTimes(g)
+                                ? scheduleRangeText(g, g.week_day, g.duration_minutes)
+                                : timeRange(g.start_time, g.duration_minutes)}
                             </p>
                           </div>
                           <div>

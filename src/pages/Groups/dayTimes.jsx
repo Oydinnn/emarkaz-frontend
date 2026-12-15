@@ -86,3 +86,23 @@ export function cleanDayTimes(value, weekDays, startTime) {
   }
   return Object.keys(out).length ? out : null;
 }
+
+const addMinutes = (time, minutes) => {
+  const [h, m] = time.split(":").map(Number);
+  const total = h * 60 + m + Number(minutes || 0);
+  return `${String(Math.floor(total / 60) % 24).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
+};
+
+/** Kunlar bo'yicha oraliq: "Sesh 10:00–10:40, Jum 17:00–17:40" (faqat day_times bor bo'lsa ishlating) */
+export function scheduleRangeText(guruh, weekDays, durationMinutes) {
+  const days = sortDays(weekDays ?? guruh?.week_day ?? guruh?.weekDay ?? []);
+  return days
+    .map((d) => {
+      const t = timeForDay(guruh, d);
+      return `${DAY_SHORT[d] ?? d} ${t}${durationMinutes ? `–${addMinutes(t, durationMinutes)}` : ""}`;
+    })
+    .join(", ");
+}
+
+/** Kunlarga qarab boshqa vaqt bormi */
+export const hasDayTimes = (guruh) => !!guruh?.day_times && Object.keys(guruh.day_times).length > 0;

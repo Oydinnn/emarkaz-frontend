@@ -1,5 +1,6 @@
 import React from "react";
 import CloseIcon from "@mui/icons-material/Close";
+import { hasDayTimes, scheduleRangeText, sortDays } from "../Groups/dayTimes";
 
 export default function StudentGroupsTeachersInfo({ group, onClose }) {
   if (!group) return null;
@@ -17,7 +18,7 @@ export default function StudentGroupsTeachersInfo({ group, onClose }) {
 
   const formatWeekDays = (days) => {
     if (!days || !Array.isArray(days)) return "—";
-    return days.map(day => WEEKDAYS_UZ[day] || day).join(", ");
+    return sortDays(days).map(day => WEEKDAYS_UZ[day] || day).join(", ");
   };
 
   const getLessonTimeRange = (startTime, durationMinutes) => {
@@ -125,7 +126,9 @@ export default function StudentGroupsTeachersInfo({ group, onClose }) {
                           {formatWeekDays(teacher.week_day)}
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700 dark:text-gray-300">
-                          {getLessonTimeRange(teacher.start_time, teacher.duration_hours)}
+                          {hasDayTimes(teacher)
+                            ? scheduleRangeText(teacher, teacher.week_day, teacher.duration_hours)
+                            : getLessonTimeRange(teacher.start_time, teacher.duration_hours)}
                         </td>
                       </tr>
                     ))

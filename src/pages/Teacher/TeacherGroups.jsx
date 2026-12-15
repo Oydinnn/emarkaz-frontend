@@ -14,6 +14,7 @@ import VisibilityIcon from "@mui/icons-material/Visibility";
 import ToggleOnIcon from "@mui/icons-material/ToggleOn";
 import ToggleOffIcon from "@mui/icons-material/ToggleOff";
 import CloseIcon from "@mui/icons-material/Close";
+import { scheduleText, sortDays } from "../Groups/dayTimes";
 
 const COLS = [
   { label: "Status", cls: "flex-1" },
@@ -133,7 +134,7 @@ function GuruhKorishModal({ guruh, onClose }) {
             <div className="bg-gray-50 dark:bg-slate-800 rounded-xl p-4">
               <p className="text-xs text-gray-400 mb-1">Dars vaqti</p>
               <p className="font-semibold text-[#4a5568] dark:text-gray-200">
-                {guruh.start_time || "—"}
+                {scheduleText(guruh)}
               </p>
             </div>
           </div>
@@ -145,7 +146,7 @@ function GuruhKorishModal({ guruh, onClose }) {
                 Dars kunlari
               </p>
               <div className="flex flex-wrap gap-2">
-                {guruh.weekDay.map((day, i) => (
+                {sortDays(guruh.weekDay).map((day, i) => (
                   <span
                     key={i}
                     className="px-3 py-1 rounded-full bg-[#1f39a1] dark:bg-blue-600 text-white text-xs"
@@ -409,10 +410,10 @@ export default function TeacherGroups() {
                     {/* Dars vaqti */}
                     <div className="flex-1 px-1">
                       <p className="text-sm font-medium text-[#4a5568] dark:text-gray-300">
-                        {guruh.start_time || ""}
+                        {scheduleText(guruh)}
                       </p>
                       <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5 truncate max-w-[150px]">
-                        {guruh.weekDay?.join(", ")}
+                        {sortDays(guruh.weekDay ?? []).join(", ")}
                       </p>
                     </div>
 

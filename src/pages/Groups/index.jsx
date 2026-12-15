@@ -18,7 +18,7 @@ import RefreshIcon from "@mui/icons-material/Refresh";
 import ToggleOnIcon from "@mui/icons-material/ToggleOn";
 import ToggleOffIcon from "@mui/icons-material/ToggleOff";
 import api from "../../services/axios";
-import { DayTimesEditor, cleanDayTimes, scheduleText } from "./dayTimes";
+import { DayTimesEditor, cleanDayTimes, scheduleText, sortDays } from "./dayTimes";
 
 // ============================================================
 // JADVAL USTUNLARI — header va row uchun bir xil kenglik
@@ -769,7 +769,7 @@ function GuruhKorishModal({ guruh, onClose }) {
             </p>
 
             <div className="flex flex-wrap gap-2">
-              {guruh.weekDay?.map((day, i) => (
+              {sortDays(guruh.weekDay ?? []).map((day, i) => (
                 <span
                   key={i}
                   className="px-3 py-1 rounded-full bg-[#1f39a1] text-white text-xs"
@@ -1145,7 +1145,7 @@ export default function Groups() {
                     {scheduleText(guruh)}
                   </p>
                   <p className="text-xs text-gray-400 mt-0.5">
-                    {guruh.weekDay?.join(", ")}
+                    {sortDays(guruh.weekDay ?? []).join(", ")}
                   </p>
                 </div>
 
