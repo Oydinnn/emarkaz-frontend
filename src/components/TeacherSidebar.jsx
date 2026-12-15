@@ -5,6 +5,7 @@ import Logo from "../assets/imgs/logo.png";
 // MUI Icons
 import LayersIcon from "@mui/icons-material/Layers";
 import PersonOutlinedIcon from "@mui/icons-material/PersonOutlined";
+import AccountBalanceWalletOutlinedIcon from "@mui/icons-material/AccountBalanceWalletOutlined";
 import KeyboardArrowUpIcon from "@mui/icons-material/KeyboardArrowUp";
 import KeyboardArrowDownIcon from "@mui/icons-material/KeyboardArrowDown";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
@@ -23,6 +24,7 @@ export default function TeacherSidebar() {
     location.pathname.startsWith("/teacher/gathering-groups");
 
   const isProfileActive = location.pathname === "/teacher/profile";
+  const isSalaryActive = location.pathname === "/teacher/salary";
 
   const handleGroupsClick = (e) => {
     e.preventDefault();
@@ -141,6 +143,23 @@ export default function TeacherSidebar() {
                     </li>
                   </ul>
                 )}
+              </li>
+
+              {/* ═══ Mening oyligim ═══ */}
+              <li>
+                <NavLink
+                  to="/teacher/salary"
+                  className={`w-full flex items-center rounded-lg transition-all duration-300 outline-none
+                    ${isCollapsed ? "justify-center px-2 py-3" : "gap-3 px-4 py-3"}
+                    ${
+                      isSalaryActive
+                        ? "bg-[#1f39a1] dark:bg-blue-600 text-white font-semibold shadow-md"
+                        : "text-[#4a5568] dark:text-gray-300 hover:bg-[#f0f4ff] dark:hover:bg-slate-800 hover:text-[#1f39a1] dark:hover:text-blue-400"
+                    }`}
+                >
+                  <AccountBalanceWalletOutlinedIcon className="w-5 h-5" />
+                  {!isCollapsed && <span>Mening oyligim</span>}
+                </NavLink>
               </li>
 
               {/* ═══ Profil ═══ */}

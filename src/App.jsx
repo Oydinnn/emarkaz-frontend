@@ -35,6 +35,7 @@ const SettingsIndex = lazy(() => import("./pages/Settings/Index"));
 const TeacherGroups = lazy(() => import("./pages/Teacher/TeacherGroups"));
 const TeacherGatheringGroups = lazy(() => import("./pages/Teacher/TeacherGatheringGroups"));
 const TeacherProfile = lazy(() => import("./pages/Teacher/TeacherProfile"));
+const TeacherSalary = lazy(() => import("./pages/Teacher/TeacherSalary"));
 
 // Student sahifalari
 const StudentDashboard = lazy(() => import("./pages/Student/StudentDashboard"));
@@ -139,6 +140,7 @@ function App() {
                               <Route path="groups/:id" element={<GroupInner />} />
                               <Route path="gathering-groups" element={<TeacherGatheringGroups />} />
                               <Route path="profile" element={<TeacherProfile />} />
+                              <Route path="salary" element={<TeacherSalary />} />
                               <Route path="*" element={<Navigate to="/teacher/groups" replace />} />
                             </Routes>
                           </Suspense>
