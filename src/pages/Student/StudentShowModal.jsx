@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Close, Edit } from "@mui/icons-material";
 import api from "../../services/axios";
 import { hasDayTimes, scheduleRangeText } from "../Groups/dayTimes";
+import StudentBalance from "./StudentBalance";
 
 function getPhotoUrl(photo) {
   if (!photo) return null;
@@ -410,6 +411,17 @@ export default function StudentShowModal({ student, onClose, onEdit, self = fals
                 </div>
               </div>
             )
+          )}
+
+          {/* Moliya: barcha guruhlar bo'yicha hisob */}
+          {student?.id && (
+            <div>
+              <SectionTitle>Moliya</SectionTitle>
+              <StudentBalance
+                url={self ? "/finance/my/balance" : `/finance/students/${student.id}/balance`}
+                showAdmin={!self}
+              />
+            </div>
           )}
 
           {/* Izoh */}
