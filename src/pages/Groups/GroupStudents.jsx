@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import api from "../../services/axios";
 import { useAuth } from "../../contexts/AuthContext";
+import TransferModal from "./TransferModal";
 
 const REASONS = [
   "Probniydan keyin kelmadi",
@@ -26,6 +27,7 @@ export default function GroupStudents({ guruh, onChanged }) {
   const [archive, setArchive] = useState([]);
   const [showArchive, setShowArchive] = useState(false);
   const [archiveFor, setArchiveFor] = useState(null); // talaba
+  const [transferFor, setTransferFor] = useState(null); // talaba
   const [reasonKey, setReasonKey] = useState(REASONS[0]);
   const [otherText, setOtherText] = useState("");
   const [busy, setBusy] = useState(false);
@@ -137,14 +139,27 @@ export default function GroupStudents({ guruh, onChanged }) {
                 <span className="text-gray-400 mr-2">{i + 1}.</span>
                 {s.full_name}
               </span>
-              <button
-                onClick={() => openArchive(s)}
-                disabled={busy}
-                className="text-xs font-medium text-gray-500 border border-gray-200 rounded-lg px-3 py-1
-                  hover:text-red-600 hover:border-red-200 hover:bg-red-50 transition-colors disabled:opacity-40"
-              >
-                Arxivlash
-              </button>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  onClick={() => {
+                    setMessage(null);
+                    setTransferFor(s);
+                  }}
+                  disabled={busy}
+                  className="text-xs font-medium text-[#1f39a1] border border-[#1f39a1]/30 rounded-lg px-3 py-1
+                    hover:bg-[#f0f4ff] transition-colors disabled:opacity-40"
+                >
+                  O'tkazish
+                </button>
+                <button
+                  onClick={() => openArchive(s)}
+                  disabled={busy}
+                  className="text-xs font-medium text-gray-500 border border-gray-200 rounded-lg px-3 py-1
+                    hover:text-red-600 hover:border-red-200 hover:bg-red-50 transition-colors disabled:opacity-40"
+                >
+                  Arxivlash
+                </button>
+              </div>
             </div>
           ))}
         </div>
@@ -189,6 +204,21 @@ export default function GroupStudents({ guruh, onChanged }) {
             </table>
           )}
         </div>
+      )}
+
+      {/* O'tkazish oynasi */}
+      {transferFor && (
+        <TransferModal
+          guruh={guruh}
+          student={transferFor}
+          onClose={() => setTransferFor(null)}
+          onDone={async (text) => {
+            setTransferFor(null);
+            setMessage({ ok: true, text });
+            await loadArchive();
+            onChanged?.();
+          }}
+        />
       )}
 
       {/* Arxivlash oynasi */}
