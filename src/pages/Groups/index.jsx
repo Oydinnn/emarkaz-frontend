@@ -1043,7 +1043,7 @@ export default function Groups() {
             bg="bg-[#f0f4ff] dark:bg-slate-700/50"
             color="text-[#1f39a1] dark:text-blue-400"
             label="O'qituvchilar"
-            value="11"
+            value={new Set(guruhlar.flatMap((g) => (g.teachers ?? []).map((t) => t.id))).size}
           />
           <StatCard
             icon={PersonIcon}

@@ -282,7 +282,7 @@ export default function Courses() {
 
                 <div className="flex flex-wrap gap-1.5">
                   <span className="text-xs px-2 py-0.5 bg-white/70 dark:bg-slate-700/50 border border-gray-200 dark:border-slate-600 rounded-md text-gray-600 dark:text-slate-400">
-                    {course.duration_hours} soat
+                    {course.duration_hours} minut
                   </span>
                   <span className="text-xs px-2 py-0.5 bg-white/70 dark:bg-slate-700/50 border border-gray-200 dark:border-slate-600 rounded-md text-gray-600 dark:text-slate-400">
                     {course.duration_month} oy

@@ -15,6 +15,7 @@ export default function GroupTelegram({ guruh }) {
 
   const [current, setCurrent] = useState(null); // { tg_chat_id, tg_chat_title }
   const [enabled, setEnabled] = useState(true);
+  const [botUsername, setBotUsername] = useState(null);
   const [chats, setChats] = useState(null); // null = hali qidirilmagan
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState(null); // { ok, text }
@@ -26,6 +27,7 @@ export default function GroupTelegram({ guruh }) {
       const d = res.data?.data ?? {};
       setCurrent(d.current ?? null);
       setEnabled(d.enabled !== false);
+      setBotUsername(d.bot_username ?? null);
       if (withChats) setChats(d.chats ?? []);
     } catch (e) {
       if (withChats) setMessage({ ok: false, text: errorText(e, "Chatlarni olib bo'lmadi") });
@@ -115,7 +117,12 @@ export default function GroupTelegram({ guruh }) {
           <>
             <ol className="text-xs text-gray-500 list-decimal ml-4 space-y-0.5">
               <li>Botni Telegram guruhiga qo'shing.</li>
-              <li>Guruhda biror xabar yozing (masalan "salom").</li>
+              <li>
+                Guruhda shuni yozing:{" "}
+                <code className="px-1 py-0.5 rounded bg-gray-100 text-gray-700">
+                  /start{botUsername ? `@${botUsername}` : "@bot_nomi"}
+                </code>
+              </li>
               <li>"Chatlarni topish" ni bosib, guruhni tanlang.</li>
             </ol>
             <button
@@ -131,7 +138,8 @@ export default function GroupTelegram({ guruh }) {
               <div className="border border-gray-100 rounded-lg divide-y divide-gray-50">
                 {chats.length === 0 ? (
                   <p className="px-4 py-3 text-sm text-gray-400">
-                    Chat topilmadi. Bot guruhga qo'shilganini tekshiring va guruhda xabar yozib, qayta urinib ko'ring.
+                    Chat topilmadi. Bot guruhga qo'shilganini tekshiring, guruhda{" "}
+                    <code>/start{botUsername ? `@${botUsername}` : ""}</code> yozib, qayta urinib ko'ring.
                   </p>
                 ) : (
                   chats.map((c) => (

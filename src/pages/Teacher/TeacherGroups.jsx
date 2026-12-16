@@ -397,7 +397,7 @@ export default function TeacherGroups() {
                     {/* Davomiyligi */}
                     <div className="flex-1 px-1">
                       <p className="text-sm text-[#4a5568] dark:text-gray-300 font-medium">
-                        {guruh.course_duration_hours} soat
+                        {guruh.course_duration_hours} minut
                       </p>
                       <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">
                         {guruh.start_date
