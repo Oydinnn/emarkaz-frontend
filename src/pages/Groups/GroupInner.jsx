@@ -687,7 +687,7 @@ export default function GroupInner() {
         </div>
 
         {/* ── Asosiy tablar ── */}
-        <div className="flex items-center gap-1 mb-6 border-b border-gray-200">
+        <div className="flex items-center gap-1 mb-6 border-b border-gray-200 overflow-x-auto no-scrollbar">
           {MAIN_TABS.map((tab) => (
             <button
               key={tab.key}

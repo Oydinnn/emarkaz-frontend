@@ -9,12 +9,15 @@ import LightModeIcon from "@mui/icons-material/LightMode";
 import NotificationsIcon from "@mui/icons-material/Notifications";
 import KeyboardArrowDownIcon from "@mui/icons-material/KeyboardArrowDown";
 import BranchSelector from "./BranchSelector";
+import MenuIcon from "@mui/icons-material/Menu";
+import { useSidebar } from "../contexts/SidebarContext";
 
 export default function Navbar() {
   const { user, logout } = useAuth();
   const { toggleTheme, isDark } = useTheme();
   const { lang, setLang, t } = useLanguage();
   const navigate = useNavigate();
+  const { setMobileOpen, setIsCollapsed } = useSidebar();
   const [isLangDropdownOpen, setIsLangDropdownOpen] = useState(false);
   const [isProfileDropdownOpen, setIsProfileDropdownOpen] = useState(false);
   const langDropdownRef = useRef(null);
@@ -64,17 +67,31 @@ export default function Navbar() {
     "p-2 rounded-xl transition-all duration-300 cursor-pointer hover:bg-[#f0f4ff] dark:hover:bg-slate-800 hover:text-[#1f39a1] dark:hover:text-blue-400";
 
   return (
-    <header className="w-full px-6 py-4 flex justify-between items-center sticky top-0 z-30 bg-gray-50 dark:bg-slate-900 border-b border-gray-100 dark:border-slate-800/60 transition-all duration-300">
-      <div>
-        <h2 className="text-xl font-semibold text-[#4a5568] dark:text-white transition-colors duration-300">
-          {t("greeting", { name: displayName })}
-        </h2>
-        <p className="text-gray-500 dark:text-gray-400 text-sm transition-colors duration-300">
-          {t("welcome")}
-        </p>
+    <header className="w-full px-3 sm:px-6 py-3 sm:py-4 flex justify-between items-center gap-2 sticky top-0 z-30 bg-gray-50 dark:bg-slate-900 border-b border-gray-100 dark:border-slate-800/60 transition-all duration-300">
+      <div className="flex items-center gap-2 min-w-0">
+        {/* Telefonda menyuni ochish */}
+        <button
+          type="button"
+          onClick={() => {
+            setIsCollapsed(false);
+            setMobileOpen(true);
+          }}
+          className={`lg:hidden shrink-0 ${btnBase} ${iconClass}`}
+          aria-label="Menyu"
+        >
+          <MenuIcon style={{ fontSize: 24 }} />
+        </button>
+        <div className="min-w-0">
+          <h2 className="text-base sm:text-xl font-semibold text-[#4a5568] dark:text-white transition-colors duration-300 truncate">
+            {t("greeting", { name: displayName })}
+          </h2>
+          <p className="hidden sm:block text-gray-500 dark:text-gray-400 text-sm transition-colors duration-300">
+            {t("welcome")}
+          </p>
+        </div>
       </div>
 
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-1 sm:gap-2 shrink-0">
         {/* Filial tanlagich (faqat SUPERADMIN ko'radi) */}
         <BranchSelector />
 
@@ -136,7 +153,7 @@ export default function Navbar() {
         <div className="relative" ref={profileDropdownRef}>
           <button
             onClick={() => setIsProfileDropdownOpen(!isProfileDropdownOpen)}
-            className="flex items-center gap-3 border-l border-gray-200 dark:border-slate-700 pl-4 cursor-pointer focus:outline-none hover:opacity-80 transition-opacity ml-2"
+            className="flex items-center gap-3 border-l border-gray-200 dark:border-slate-700 pl-2 sm:pl-4 cursor-pointer focus:outline-none hover:opacity-80 transition-opacity ml-1 sm:ml-2"
           >
             {user?.photo ? (
               <img

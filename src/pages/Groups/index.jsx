@@ -1050,7 +1050,7 @@ export default function Groups() {
             bg="bg-[#f0f4ff] dark:bg-slate-700/50"
             color="text-[#1f39a1] dark:text-blue-400"
             label="O'quvchilar"
-            value={guruhlar.reduce((s, g) => s + (g.student_count ?? 0), 0)}
+            value={new Set(guruhlar.flatMap((g) => (g.students ?? []).map((st) => st.id))).size}
           />
         </div>
 

@@ -16,7 +16,7 @@ import { useLanguage } from "../contexts/LanguageContext";
 export default function TeacherSidebar() {
   const location = useLocation();
   const { t } = useLanguage();
-  const { isCollapsed, setIsCollapsed, toggleSidebar } = useSidebar();
+  const { isCollapsed, setIsCollapsed, toggleSidebar, mobileOpen } = useSidebar();
   const [isGroupsOpen, setIsGroupsOpen] = useState(true);
 
   const isGroupsActive =
@@ -39,7 +39,7 @@ export default function TeacherSidebar() {
   return (
     <div className="flex bg-gray-50/50 dark:bg-slate-900 transition-colors duration-300">
       <aside
-        className={`bg-white dark:bg-slate-900 border-r border-gray-100 dark:border-slate-850 shadow-lg fixed h-screen top-0 left-0 flex flex-col justify-between transition-all duration-300 z-50 ${isCollapsed ? "w-20" : "w-64"}`}
+        className={`bg-white dark:bg-slate-900 border-r border-gray-100 dark:border-slate-850 shadow-lg fixed h-screen top-0 left-0 flex flex-col justify-between transition-all duration-300 z-50 ${isCollapsed ? "w-20" : "w-64"} ${mobileOpen ? "translate-x-0" : "-translate-x-full"} lg:translate-x-0`}
       >
         <div
           className={`${isCollapsed ? "p-3" : "p-6"} flex-1 overflow-y-auto no-scrollbar`}
@@ -65,7 +65,7 @@ export default function TeacherSidebar() {
             </NavLink>
             <button
               onClick={toggleSidebar}
-              className="w-8 h-8 flex items-center justify-center rounded-lg bg-[#1f39a1] dark:bg-blue-600 text-white cursor-pointer"
+              className="w-8 h-8 hidden lg:flex items-center justify-center rounded-lg bg-[#1f39a1] dark:bg-blue-600 text-white cursor-pointer"
             >
               {isCollapsed ? (
                 <ChevronRightIcon className="w-5 h-5" />
