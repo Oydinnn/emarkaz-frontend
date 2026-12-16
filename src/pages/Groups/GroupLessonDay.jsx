@@ -128,6 +128,7 @@ export default function GroupLessonDay({ date, guruh, onBack }) {
   const [loading, setLoading] = useState(false);
   const [description, setDescription] = useState("");
   const [successOpen, setSuccessOpen] = useState(false);
+  const [tgStatus, setTgStatus] = useState(null); // { status: sent|edited|failed|off, error }
   const [, setTick] = useState(0);
 
   // Dars vaqti o'tib ketganda sahifa o'zi yangilansin (har 30 soniyada qayta hisoblash)
@@ -214,7 +215,7 @@ export default function GroupLessonDay({ date, guruh, onBack }) {
                   }));
               return base.map((s) => {
                 const att = data.attendance.find((a) => a.student_id === s.id);
-                return { ...s, attended: !!att?.isPresent };
+                return { ...s, attended: !!att?.isPresent, late: att?.late_minutes ?? "" };
               });
             });
           }
@@ -245,6 +246,8 @@ export default function GroupLessonDay({ date, guruh, onBack }) {
       attendances: students.map((s) => ({
         student_id: s.id,
         isPresent: !!s.attended,
+        // Kech kelgan daqiqalar (faqat kelganda)
+        late_minutes: s.attended && Number(s.late) > 0 ? Number(s.late) : null,
       })),
     };
     try {
@@ -254,6 +257,7 @@ export default function GroupLessonDay({ date, guruh, onBack }) {
         payload,
       );
       const data = res.data?.data ?? res.data;
+      setTgStatus(res.data?.telegram ?? null);
       if (data) {
         setLesson(data);
         // refresh attendance from server to ensure we have the same representation
@@ -280,7 +284,7 @@ export default function GroupLessonDay({ date, guruh, onBack }) {
                 const att = refData.attendance.find(
                   (a) => a.student_id === s.id,
                 );
-                return { ...s, attended: !!att?.isPresent };
+                return { ...s, attended: !!att?.isPresent, late: att?.late_minutes ?? "" };
               });
             });
           }
@@ -317,7 +321,7 @@ export default function GroupLessonDay({ date, guruh, onBack }) {
                 const att = refData.attendance.find(
                   (a) => a.student_id === s.id,
                 );
-                return { ...s, attended: !!att?.isPresent };
+                return { ...s, attended: !!att?.isPresent, late: att?.late_minutes ?? "" };
               });
             });
           }
@@ -339,6 +343,11 @@ export default function GroupLessonDay({ date, guruh, onBack }) {
     setStudents((prev) =>
       prev.map((s) => (s.id === id ? { ...s, attended: !s.attended } : s)),
     );
+  };
+
+  const setLate = (id, value) => {
+    const v = value.replace(/\D/g, "").slice(0, 3);
+    setStudents((prev) => prev.map((s) => (s.id === id ? { ...s, late: v } : s)));
   };
 
   const d = new Date(date);
@@ -408,6 +417,20 @@ export default function GroupLessonDay({ date, guruh, onBack }) {
           sx={{ width: "100%" }}
         >
           Dars va yo'qlama saqlandi!
+          {tgStatus?.status === "sent" && " Telegramga yuborildi."}
+          {tgStatus?.status === "edited" && " Telegramdagi xabar yangilandi."}
+        </Alert>
+      </Snackbar>
+
+      <Snackbar
+        open={tgStatus?.status === "failed"}
+        autoHideDuration={6000}
+        anchorOrigin={{ vertical: "top", horizontal: "right" }}
+        onClose={() => setTgStatus(null)}
+        sx={{ mt: 8 }}
+      >
+        <Alert severity="warning" variant="filled" onClose={() => setTgStatus(null)} sx={{ width: "100%" }}>
+          Yo'qlama saqlandi, lekin Telegramga yuborilmadi: {tgStatus?.error}
         </Alert>
       </Snackbar>
 
@@ -627,6 +650,9 @@ export default function GroupLessonDay({ date, guruh, onBack }) {
                 <div className="w-20 text-xs font-bold text-gray-500 text-center pr-2">
                   Keldi
                 </div>
+                <div className="w-24 text-xs font-bold text-gray-500 text-center">
+                  Kech (daq.)
+                </div>
               </div>
 
               <div className="bg-white">
@@ -656,6 +682,22 @@ export default function GroupLessonDay({ date, guruh, onBack }) {
                             className={`w-4 h-4 bg-white rounded-full absolute top-0.5 transition-all shadow-sm ${s.attended ? "left-5" : "left-0.5"}`}
                           />
                         </button>
+                      </div>
+                      <div className="w-24 flex justify-center">
+                        {s.attended ? (
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            placeholder="—"
+                            value={s.late ?? ""}
+                            onChange={(e) => setLate(s.id, e.target.value)}
+                            disabled={!canEdit}
+                            title="Kech kelgan bo'lsa necha daqiqa (bo'sh = o'z vaqtida)"
+                            className="w-14 text-center text-sm border border-gray-200 rounded-lg py-1 focus:outline-none focus:border-[#1f39a1] disabled:bg-gray-50"
+                          />
+                        ) : (
+                          <span className="text-gray-300 text-sm">—</span>
+                        )}
                       </div>
                     </div>
                   ))

@@ -17,6 +17,7 @@ import GroupLessonDay from "./GroupLessonDay";
 import GroupLessons from "./GroupLessons";
 import TeacherRates from "./TeacherRates";
 import GroupStudents from "./GroupStudents";
+import GroupTelegram from "./GroupTelegram";
 import { scheduleText } from "./dayTimes";
 
 // ─── Hafta kunlari ──────────────────────────────────────────────
@@ -722,6 +723,8 @@ export default function GroupInner() {
             </div>
 
             <GroupStudents guruh={guruh} onChanged={refreshGroup} />
+
+            <GroupTelegram guruh={guruh} />
 
             <TeacherRates guruh={guruh} />
 
