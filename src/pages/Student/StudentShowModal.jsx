@@ -382,6 +382,9 @@ export default function StudentShowModal({ student, onClose, onEdit, self = fals
                             <p className="font-medium text-[#4a5568] dark:text-gray-200">
                               {formatDate(g.joined_at)}
                             </p>
+                            {g.transferred_from && (
+                              <p className="text-xs text-blue-600">"{g.transferred_from}" dan o'tkazilgan</p>
+                            )}
                           </div>
                         </div>
                         <div>

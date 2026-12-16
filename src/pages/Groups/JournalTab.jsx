@@ -432,6 +432,13 @@ export default function JournalTab({ guruh, month, onMonthChange, onOpenDay }) {
                           arxiv
                         </span>
                       )}
+                      {/* Shu oyda qo'shilgan bo'lsa: qachondan va qayerdan */}
+                      {s.joined_at && s.joined_at.slice(0, 7) === month && (
+                        <span className="block text-[11px] font-normal text-blue-600">
+                          {s.joined_at.slice(8, 10)}.{s.joined_at.slice(5, 7)} dan
+                          {s.transferred_from && ` · "${s.transferred_from}" dan o'tkazilgan`}
+                        </span>
+                      )}
                     </td>
                     {days.map((day) => {
                       const value = s.records[day.date];
@@ -440,6 +447,14 @@ export default function JournalTab({ guruh, month, onMonthChange, onOpenDay }) {
                       const comments = s.comments?.[day.date] ?? [];
                       const trial = !!s.trial?.[day.date];
                       const canOpen = !cancelled && (value === false || value === true);
+                      // Guruhga qo'shilishdan oldingi kun (belgisi yo'q bo'lsa): "hali guruhda emas"
+                      if (s.joined_at && day.date < s.joined_at && value === undefined && !cancelled) {
+                        return (
+                          <td key={day.date} className="px-1 py-3 text-center" title="Hali guruhda emas">
+                            <span className="inline-block w-9 h-9 rounded-full bg-gray-100/70" />
+                          </td>
+                        );
+                      }
                       return (
                         <td
                           key={day.date}
@@ -501,6 +516,9 @@ export default function JournalTab({ guruh, month, onMonthChange, onOpenDay }) {
             </span>
             <span className="inline-flex items-center gap-1.5">
               <Cell value={null} /> Ma'lumot yo'q
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="inline-block w-5 h-5 rounded-full bg-gray-100" /> Hali guruhda emas
             </span>
             <span className="inline-flex items-center gap-1.5">
               <span className="rounded bg-gray-100 px-1.5 text-gray-400 line-through">12</span> Bekor qilingan kun

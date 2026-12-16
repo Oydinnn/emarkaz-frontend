@@ -19,6 +19,12 @@ const errorText = (e, fallback) => {
 };
 
 const fmtDate = (v) => (v ? new Date(v).toLocaleDateString("ru-RU") : "—");
+const MONTHS = [
+  "Yanvar", "Fevral", "Mart", "Aprel", "May", "Iyun",
+  "Iyul", "Avgust", "Sentabr", "Oktabr", "Noyabr", "Dekabr",
+];
+const monthLabel = (m) => `${MONTHS[Number(m.slice(5, 7)) - 1]} ${m.slice(0, 4)}`;
+const dayLabel = (d) => `${d.slice(8, 10)}.${d.slice(5, 7)}.${d.slice(0, 4)}`;
 
 export default function GroupStudents({ guruh, onChanged }) {
   const { role } = useAuth();
@@ -135,9 +141,18 @@ export default function GroupStudents({ guruh, onChanged }) {
               key={s.id}
               className="flex items-center justify-between gap-3 px-5 py-2.5 hover:bg-[#f0f4ff]/30"
             >
-              <span className="text-sm text-[#4a5568]">
+              <span className="text-sm text-[#4a5568] min-w-0">
                 <span className="text-gray-400 mr-2">{i + 1}.</span>
                 {s.full_name}
+                {s.joined_at && (
+                  <span className="block sm:inline sm:ml-2 text-[11px] text-gray-400">
+                    {dayLabel(s.joined_at)} dan
+                    {s.transferred_from && (
+                      <span className="text-blue-600"> · "{s.transferred_from}" dan o'tkazilgan</span>
+                    )}
+                    {s.billing_from && <span> · hisob {monthLabel(s.billing_from)} dan</span>}
+                  </span>
+                )}
               </span>
               <div className="flex items-center gap-2 shrink-0">
                 <button
