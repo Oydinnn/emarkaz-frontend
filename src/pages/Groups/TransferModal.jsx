@@ -8,6 +8,8 @@ const MONTHS = [
   "Yanvar", "Fevral", "Mart", "Aprel", "May", "Iyun",
   "Iyul", "Avgust", "Sentabr", "Oktabr", "Noyabr", "Dekabr",
 ];
+const pkgLabel = (k) => `${Number(String(k).slice(1))}-paket`;
+
 const monthLabel = (m) => {
   const [y, mm] = m.split("-").map(Number);
   return `${MONTHS[mm - 1]} ${y}`;
@@ -114,16 +116,46 @@ export default function TransferModal({ guruh, student, onClose, onDone }) {
           <div className="mt-4 rounded-xl bg-[#f0f4ff] px-4 py-3 text-sm text-[#4a5568] space-y-1.5">
             <p className="font-semibold text-[#1f39a1]">Nima bo'ladi:</p>
             <p>• "{plan.from.name}" guruhida talaba arxivga o'tadi.</p>
-            <p>
-              • <b>{monthLabel(plan.stays_month)}</b> to'lovi va qarzi "{plan.from.name}" guruhida qoladi.
-            </p>
-            <p>
-              • "{plan.to.name}" guruhida hisob <b>{monthLabel(plan.billing_from)}</b> dan boshlanadi.
-            </p>
+            {plan.package ? (
+              <>
+                {plan.package.carry > 0 ? (
+                  <>
+                    <p>
+                      • Joriy {plan.package.current_no}-paketdan {plan.package.used} dars o'tilgan.
+                      Qolgan <b>{plan.package.carry} dars</b> "{plan.to.name}" guruhida davom etadi.
+                    </p>
+                    <p>
+                      • {plan.package.current_no}-paket to'lovi va qarzi "{plan.from.name}" guruhida qoladi.
+                    </p>
+                    <p>• Yangi paket {plan.package.carry} dars tugagach boshlanadi.</p>
+                  </>
+                ) : (
+                  <p>• "{plan.to.name}" guruhida 1-paketdan boshlanadi.</p>
+                )}
+              </>
+            ) : (
+              <>
+                <p>
+                  • <b>{monthLabel(plan.stays_month)}</b> to'lovi va qarzi "{plan.from.name}" guruhida qoladi.
+                </p>
+                <p>
+                  • "{plan.to.name}" guruhida hisob <b>{monthLabel(plan.billing_from)}</b> dan boshlanadi.
+                </p>
+              </>
+            )}
             {plan.moves.length > 0 ? (
               plan.moves.map((m) => (
                 <p key={m.month}>
-                  • {monthLabel(m.month)} uchun oldindan to'langan <b>{fmt(m.amount)}</b> yangi guruhga ko'chadi.
+                  {plan.package ? (
+                    <>
+                      • {pkgLabel(m.month)} uchun oldindan to'langan <b>{fmt(m.amount)}</b> yangi
+                      guruhda {pkgLabel(m.target)} ga ko'chadi.
+                    </>
+                  ) : (
+                    <>
+                      • {monthLabel(m.month)} uchun oldindan to'langan <b>{fmt(m.amount)}</b> yangi guruhga ko'chadi.
+                    </>
+                  )}
                 </p>
               ))
             ) : (

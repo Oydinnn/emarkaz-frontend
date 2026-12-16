@@ -238,6 +238,12 @@ export default function PackagePayments({ group, isOwner, search, showToast: sho
                         ) : (
                           <span className="text-gray-400">1-paket: boshlanmagan</span>
                         )}
+                        {r.carry && (
+                          <div className="text-[11px] text-gray-400 mt-0.5">
+                            "{r.carry.from_group}" {Number(String(r.carry.from_key).slice(1))}-paketidan:{" "}
+                            {r.carry.used}/{r.carry.total} dars
+                          </div>
+                        )}
                       </td>
                       <td className={`py-3 pr-3 whitespace-nowrap ${full ? "text-amber-600 font-medium" : ""}`}>
                         {full ? "Paket tugadi" : `${r.current_left} ta`}
