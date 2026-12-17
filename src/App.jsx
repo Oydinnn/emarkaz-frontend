@@ -25,6 +25,7 @@ const RejectedHomework = lazy(() => import("./pages/Groups/rejectedHomework"));
 const Students = lazy(() => import("./pages/Student/Students"));
 const Payments = lazy(() => import("./pages/Payments/Payments"));
 const Payroll = lazy(() => import("./pages/Payroll/Payroll"));
+const Reports = lazy(() => import("./pages/Reports/Reports"));
 const Courses = lazy(() => import("./pages/Settings/Courses"));
 const Rooms = lazy(() => import("./pages/Settings/Rooms"));
 const Staff = lazy(() => import("./pages/Settings/Staff"));
@@ -236,6 +237,7 @@ function App() {
                               <Route path="students" element={<Students />} />
                               <Route path="payments" element={<Payments />} />
                               <Route path="payroll" element={<Payroll />} />
+                              <Route path="reports" element={<Reports />} />
 
                               {/* Settings (Boshqarish) nested yo'llari */}
                               <Route path="settings" element={<SettingsIndex />}>

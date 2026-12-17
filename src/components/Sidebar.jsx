@@ -20,6 +20,7 @@ import { useLanguage } from "../contexts/LanguageContext";
 import BusinessIcon from "@mui/icons-material/Business";
 import PaymentsIcon from "@mui/icons-material/Payments";
 import AccountBalanceWalletIcon from "@mui/icons-material/AccountBalanceWallet";
+import AssessmentIcon from "@mui/icons-material/Assessment";
 import { useAuth } from "../contexts/AuthContext";
 import api from "../services/axios";
 
@@ -69,7 +70,10 @@ export default function Sidebar() {
       path: "/payments",
     },
     ...(isOwner
-      ? [{ id: "payroll", name: "Oyliklar", icon: AccountBalanceWalletIcon, path: "/payroll" }]
+      ? [
+          { id: "payroll", name: "Oyliklar", icon: AccountBalanceWalletIcon, path: "/payroll" },
+          { id: "reports", name: "Hisobot", icon: AssessmentIcon, path: "/reports" },
+        ]
       : []),
       ...(isSuperAdmin
     ? [{ id: "branches", name: "Filiallar", icon: BusinessIcon, path: "/branches" }]
