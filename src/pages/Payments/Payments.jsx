@@ -6,6 +6,7 @@ import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import api from "../../services/axios";
 import DiscountDrawer from "./DiscountDrawer";
 import PackagePayments from "./PackagePayments";
+import RemindButton from "./RemindButton";
 
 const METHODS = [
   { value: "CASH", label: "Naqd" },
@@ -387,6 +388,9 @@ export default function Payments() {
                               >
                                 Chegirma
                               </button>
+                            )}
+                            {r.debt > 0 && r.tg_linked && (
+                              <RemindButton student={r.student} showToast={showToast} />
                             )}
                             {r.debt > 0 && (
                               <button

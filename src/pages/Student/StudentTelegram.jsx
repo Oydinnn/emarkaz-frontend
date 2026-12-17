@@ -1,6 +1,7 @@
 // Talaba va ota-onaning Telegram botga ulanishi (faqat admin)
 import { useEffect, useState } from "react";
 import api from "../../services/axios";
+import RemindButton from "../Payments/RemindButton";
 
 const ROLE_TITLE = { STUDENT: "O'quvchi", PARENT: "Ota-ona", PARENT2: "Ikkinchi ota-ona" };
 
@@ -15,6 +16,7 @@ export default function StudentTelegram({ studentId }) {
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(null);
   const [busy, setBusy] = useState(null);
+  const [note, setNote] = useState(null);
 
   const load = () =>
     api
@@ -99,6 +101,18 @@ export default function StudentTelegram({ studentId }) {
           </div>
         </div>
       ))}
+      {data.contacts.some((c) => c.linked) && (
+        <div className="flex flex-wrap items-center gap-3 pt-1">
+          <RemindButton
+            student={{ id: studentId, full_name: data.contacts.find((c) => c.role === "STUDENT")?.name || "" }}
+            label="📩 To'lov eslatmasini yuborish"
+            showToast={(text, type = "success") => setNote({ text, type })}
+          />
+          {note && (
+            <span className={`text-xs ${note.type === "error" ? "text-red-500" : "text-green-600"}`}>{note.text}</span>
+          )}
+        </div>
+      )}
       <p className="text-xs text-gray-400">
         Havolani ota-onaga yuboring: bosishi bilan ulanadi. Yoki ular @{data.bot_username} botiga{" "}
         <b>/start</b> yozib, telefon raqamini yuborsa ham ulanadi (raqam formadagi bilan bir xil bo'lishi kerak).
