@@ -10,7 +10,6 @@ import StudentShowModal from "./StudentShowModal";
 import GroupIcon from "@mui/icons-material/Group";
 import VisibilityIcon from "@mui/icons-material/Visibility";
 import CloseIcon from "@mui/icons-material/Close";
-import AddIcon from "@mui/icons-material/Add";
 import { scheduleText, sortDays } from "../Groups/dayTimes";
 
 function GuruhKorishModal({ guruh, onClose }) {
@@ -29,11 +28,11 @@ function GuruhKorishModal({ guruh, onClose }) {
 
   const formatDate = (iso) => {
     if (!iso) return "—";
-    return new Date(iso).toLocaleDateString("en-US", {
-      day: "2-digit",
-      month: "short",
-      year: "numeric",
-    });
+    // "01.10.2026" (Toshkent vaqti bilan)
+    const [y, m, d] = new Date(iso)
+      .toLocaleDateString("en-CA", { timeZone: "Asia/Tashkent" })
+      .split("-");
+    return `${d}.${m}.${y}`;
   };
 
   return (
@@ -88,7 +87,7 @@ function GuruhKorishModal({ guruh, onClose }) {
               </p>
             </div>
             <div className="bg-gray-50 dark:bg-slate-800 rounded-xl p-4">
-              <p className="text-xs text-gray-400 mb-1">Boshlash vaqti</p>
+              <p className="text-xs text-gray-400 mb-1">Boshlangan sana</p>
               <p className="font-semibold text-[#4a5568] dark:text-gray-200">
                 {formatDate(guruh.startDate)}
               </p>
@@ -184,11 +183,11 @@ export default function StudentGroups() {
 
   const formatDate = (iso) => {
     if (!iso) return "—";
-    return new Date(iso).toLocaleDateString("en-US", {
-      day: "2-digit",
-      month: "short",
-      year: "numeric",
-    });
+    // "01.10.2026" (Toshkent vaqti bilan)
+    const [y, m, d] = new Date(iso)
+      .toLocaleDateString("en-CA", { timeZone: "Asia/Tashkent" })
+      .split("-");
+    return `${d}.${m}.${y}`;
   };
 
   const filteredGroups = groups.filter((group) => {
@@ -263,7 +262,7 @@ export default function StudentGroups() {
                   </div>
                   <div className="flex-1 px-1">
                     <span className="text-xs font-semibold text-[#1f39a1] dark:text-blue-400 uppercase tracking-wide">
-                      Boshlash vaqti
+                      Boshlangan sana
                     </span>
                   </div>
                   <div className="w-24 px-1 text-center">
@@ -330,7 +329,7 @@ export default function StudentGroups() {
                       )}
                     </div>
 
-                    {/* Boshlash vaqti */}
+                    {/* Boshlangan sana */}
                     <div className="flex-1 px-1">
                       <span className="text-sm text-[#4a5568] dark:text-gray-300">
                         {formatDate(guruh.startDate)}
@@ -356,12 +355,6 @@ export default function StudentGroups() {
           </div>
         </div>
 
-        {/* + tugmasi */}
-        <div className="flex justify-center mt-8">
-          <button className="w-10 h-10 flex items-center justify-center rounded-full border-2 border-dashed border-gray-300 dark:border-slate-600 text-gray-400 dark:text-slate-500 hover:border-[#1f39a1] hover:text-[#1f39a1] dark:hover:border-blue-400 dark:hover:text-blue-400 transition-all duration-300 cursor-pointer">
-            <AddIcon className="w-5 h-5" />
-          </button>
-        </div>
       </div>
 
       {/* Guruh Ko'rish Modal */}
