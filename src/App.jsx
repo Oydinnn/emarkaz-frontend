@@ -40,6 +40,7 @@ const TeacherSalary = lazy(() => import("./pages/Teacher/TeacherSalary"));
 
 // Student sahifalari
 const StudentDashboard = lazy(() => import("./pages/Student/StudentDashboard"));
+const StudentSchedule = lazy(() => import("./pages/Student/StudentSchedule"));
 const StudentGroups = lazy(() => import("./pages/Student/StudentGroups"));
 const StudentMyGroup = lazy(() => import("./pages/Student/my-group"));
 const StudentMyGroupLessonHomework = lazy(() => import("./pages/Student/my-groupLessonHomework"));
@@ -163,6 +164,7 @@ function App() {
                           <Suspense fallback={<PageLoader />}>
                             <Routes>
                               <Route path="dashboard" element={<StudentDashboard />} />
+                              <Route path="schedule" element={<StudentSchedule />} />
                               <Route path="groups" element={<StudentGroups />} />
                               <Route path="groups/:id" element={<StudentMyGroup />} />
                               <Route path="groups/:groupId/lesson/:lessonId" element={<StudentMyGroupLessonHomework />} />

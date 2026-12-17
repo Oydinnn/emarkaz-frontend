@@ -6,6 +6,7 @@ import Logo from "../assets/imgs/logo.png";
 import HomeIcon from "@mui/icons-material/Home";
 import PaymentIcon from "@mui/icons-material/Payment";
 import LayersIcon from "@mui/icons-material/Layers";
+import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
 import BarChartIcon from "@mui/icons-material/BarChart";
 import LeaderboardIcon from "@mui/icons-material/Leaderboard";
 import StorefrontIcon from "@mui/icons-material/Storefront";
@@ -39,6 +40,12 @@ export default function StudentSidebar() {
       name: t("student_groups") || "Guruhlarim",
       icon: LayersIcon,
       path: "/student/groups",
+    },
+    {
+      id: "schedule",
+      name: "Dars jadvalim",
+      icon: CalendarMonthIcon,
+      path: "/student/schedule",
     },
     {
       id: "indicators",

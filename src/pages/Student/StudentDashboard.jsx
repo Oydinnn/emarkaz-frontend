@@ -2,6 +2,8 @@ import { useState, useEffect } from "react";
 import { useAuth } from "../../contexts/AuthContext";
 import { useLanguage } from "../../contexts/LanguageContext";
 import api from "../../services/axios";
+import { Link } from "react-router-dom";
+import { dateText, dayLabel, timeText } from "./scheduleUtils";
 
 // MUI Icons
 import LayersIcon from "@mui/icons-material/Layers";
@@ -31,9 +33,14 @@ export default function StudentDashboard() {
   const { t } = useLanguage();
   const [groups, setGroups] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [schedule, setSchedule] = useState(null);
 
   useEffect(() => {
     fetchData();
+    api
+      .get("/students/my/schedule")
+      .then((r) => setSchedule(r.data.data))
+      .catch(() => setSchedule(null));
   }, []);
 
   const fetchData = async () => {
@@ -74,6 +81,26 @@ export default function StudentDashboard() {
             {t("student_dashboard_subtitle") || "Sizning shaxsiy kabinetingiz"}
           </p>
         </div>
+
+        {/* Keyingi dars */}
+        {schedule?.next && (
+          <Link
+            to="/student/schedule"
+            className="block mb-6 rounded-xl bg-gradient-to-r from-[#1f39a1] to-[#3b5bdb] text-white p-4 sm:p-5 shadow-md hover:shadow-lg transition-all"
+          >
+            <p className="text-xs uppercase tracking-wide text-white/70">Keyingi dars</p>
+            <p className="text-lg sm:text-xl font-bold mt-1">
+              {dayLabel(schedule.next, schedule.today)}, {timeText(schedule.next)}
+            </p>
+            <p className="text-sm text-white/90 mt-0.5 break-words">
+              {schedule.next.course || schedule.next.group.name} · {schedule.next.group.name}
+              {schedule.next.room ? ` · xona ${schedule.next.room}` : ""}
+            </p>
+            <p className="text-[11px] text-white/70 mt-1">
+              {dateText(schedule.next.date)} · To'liq jadval →
+            </p>
+          </Link>
+        )}
 
         {/* Statistika kartochkalari */}
         <div className="flex flex-wrap gap-3 sm:gap-4 mb-6">
