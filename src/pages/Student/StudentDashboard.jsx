@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useAuth } from "../../contexts/AuthContext";
 import { useLanguage } from "../../contexts/LanguageContext";
 import api from "../../services/axios";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { dateText, dayLabel, timeText } from "./scheduleUtils";
 
 // MUI Icons
@@ -34,6 +34,7 @@ export default function StudentDashboard() {
   const [groups, setGroups] = useState([]);
   const [loading, setLoading] = useState(true);
   const [schedule, setSchedule] = useState(null);
+  const navigate = useNavigate();
 
   useEffect(() => {
     fetchData();
@@ -60,13 +61,13 @@ export default function StudentDashboard() {
   const activeGroups = groups.filter((g) => g.status !== "completed");
   const completedGroups = groups.filter((g) => g.status === "completed");
 
+  // "2026-10-01T..." -> "01.10.2026" (Toshkent vaqti bilan)
   const formatDate = (iso) => {
     if (!iso) return "—";
-    return new Date(iso).toLocaleDateString("en-US", {
-      day: "2-digit",
-      month: "short",
-      year: "numeric",
-    });
+    const [y, m, d] = new Date(iso)
+      .toLocaleDateString("en-CA", { timeZone: "Asia/Tashkent" })
+      .split("-");
+    return `${d}.${m}.${y}`;
   };
 
   return (
@@ -151,35 +152,36 @@ export default function StudentDashboard() {
               <div className="divide-y divide-gray-50 dark:divide-slate-800/50">
                 {activeGroups.map((guruh, index) => (
                   <div
-                    key={guruh.id}
-                    className="flex items-center justify-between px-6 py-4 hover:bg-gray-50/50 dark:hover:bg-slate-800/20 transition-all duration-300"
+                    key={guruh.groupId}
+                    onClick={() => navigate(`/student/groups/${guruh.groupId}`, { state: { group: guruh } })}
+                    className="flex items-center justify-between gap-3 px-4 sm:px-6 py-4 hover:bg-gray-50/50 dark:hover:bg-slate-800/20 transition-all duration-300 cursor-pointer"
                   >
-                    <div className="flex items-center gap-4">
-                      <div className="w-10 h-10 bg-gradient-to-br from-[#e8903e] to-[#d4782e] rounded-xl flex items-center justify-center text-white font-bold text-sm shadow-sm">
+                    <div className="flex items-center gap-4 min-w-0">
+                      <div className="w-10 h-10 shrink-0 bg-gradient-to-br from-[#e8903e] to-[#d4782e] rounded-xl flex items-center justify-center text-white font-bold text-sm shadow-sm">
                         {index + 1}
                       </div>
-                      <div>
-                        <p className="text-sm font-semibold text-[#4a5568] dark:text-gray-200">
-                          {guruh.name}
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold text-[#4a5568] dark:text-gray-200 truncate">
+                          {guruh.groupName || "—"}
                         </p>
-                        <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">
-                          {guruh.course || "—"}
+                        <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5 truncate">
+                          {guruh.courseName || "—"}
                         </p>
                       </div>
                     </div>
-                    <div className="flex items-center gap-6">
-                      {guruh.teacher && (
+                    <div className="flex items-center gap-3 sm:gap-6 shrink-0">
+                      {guruh.teachers?.length > 0 && (
                         <div className="flex items-center gap-2">
                           <div className="w-7 h-7 bg-[#1f39a1] rounded-full flex items-center justify-center text-white font-bold text-xs">
-                            {guruh.teacher.full_name?.charAt(0).toUpperCase() || "T"}
+                            {guruh.teachers[0].full_name?.charAt(0).toUpperCase() || "T"}
                           </div>
                           <span className="text-xs text-gray-500 dark:text-gray-400 hidden sm:inline">
-                            {guruh.teacher.full_name || "—"}
+                            {guruh.teachers.map((t) => t.full_name).join(", ")}
                           </span>
                         </div>
                       )}
-                      <span className="text-xs text-gray-400 dark:text-gray-500">
-                        {formatDate(guruh.start_date)}
+                      <span className="text-xs text-gray-400 dark:text-gray-500 hidden sm:inline">
+                        {formatDate(guruh.startDate)}
                       </span>
                       <span className="px-2.5 py-1 rounded-full bg-green-50 dark:bg-green-900/20 text-green-600 dark:text-green-400 text-xs font-medium">
                         {guruh.status?.toUpperCase() || "ACTIVE"}
