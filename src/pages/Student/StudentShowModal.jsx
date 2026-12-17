@@ -3,6 +3,7 @@ import { Close, Edit } from "@mui/icons-material";
 import api from "../../services/axios";
 import { hasDayTimes, scheduleRangeText } from "../Groups/dayTimes";
 import StudentBalance from "./StudentBalance";
+import StudentTelegram from "./StudentTelegram";
 
 function getPhotoUrl(photo) {
   if (!photo) return null;
@@ -82,6 +83,19 @@ function PhoneLink({ value }) {
       className="hover:text-[#1f39a1] hover:underline"
     >
       {value}
+    </a>
+  );
+}
+
+function TgLink({ value }) {
+  return (
+    <a
+      href={`https://t.me/${value}`}
+      target="_blank"
+      rel="noreferrer"
+      className="text-[#1f39a1] hover:underline"
+    >
+      @{value}
     </a>
   );
 }
@@ -169,6 +183,7 @@ export default function StudentShowModal({ student, onClose, onEdit, self = fals
   const av = AVATAR_COLORS[data.id % AVATAR_COLORS.length];
   const groups = detail?.groups ?? [];
   const hasParent = data.parent_full_name || data.parent_phone;
+  const hasParent2 = data.parent2_full_name || data.parent2_phone || data.parent2_telegram;
   const minorWithoutParent =
     detail && detail.age < 18 && !(data.parent_full_name && data.parent_phone);
 
@@ -278,7 +293,7 @@ export default function StudentShowModal({ student, onClose, onEdit, self = fals
           {/* Ota-ona */}
           <div>
             <SectionTitle>Ota-ona haqida ma'lumot</SectionTitle>
-            {hasParent ? (
+            {hasParent || hasParent2 ? (
               <div className="grid grid-cols-2 gap-4">
                 <Field label="F.I.O." className="col-span-2 sm:col-span-1">
                   {data.parent_full_name || "—"}
@@ -291,6 +306,31 @@ export default function StudentShowModal({ student, onClose, onEdit, self = fals
                 <Field label="Telefon" className="col-span-2 sm:col-span-1">
                   <PhoneLink value={data.parent_phone} />
                 </Field>
+                {data.parent_telegram && (
+                  <Field label="Telegram" className="col-span-2 sm:col-span-1">
+                    <TgLink value={data.parent_telegram} />
+                  </Field>
+                )}
+                {hasParent2 && (
+                  <>
+                    <Field label="Ikkinchi ota-ona" className="col-span-2 sm:col-span-1">
+                      {data.parent2_full_name || "—"}
+                      {data.parent2_relation && (
+                        <span className="ml-2 text-xs font-medium px-2 py-0.5 rounded-full bg-[#eef2ff] text-[#1f39a1]">
+                          {RELATION_UZ[data.parent2_relation] || data.parent2_relation}
+                        </span>
+                      )}
+                    </Field>
+                    <Field label="Telefon" className="col-span-2 sm:col-span-1">
+                      <PhoneLink value={data.parent2_phone} />
+                    </Field>
+                    {data.parent2_telegram && (
+                      <Field label="Telegram" className="col-span-2 sm:col-span-1">
+                        <TgLink value={data.parent2_telegram} />
+                      </Field>
+                    )}
+                  </>
+                )}
               </div>
             ) : (
               <div className="rounded-xl border border-dashed border-gray-200 dark:border-slate-700 p-4 text-sm text-gray-400">
@@ -414,6 +454,14 @@ export default function StudentShowModal({ student, onClose, onEdit, self = fals
                 </div>
               </div>
             )
+          )}
+
+          {/* Telegram bot: kim ulangan (faqat admin) */}
+          {!self && student?.id && (
+            <div>
+              <SectionTitle>Telegram bot</SectionTitle>
+              <StudentTelegram studentId={student.id} />
+            </div>
           )}
 
           {/* Moliya: barcha guruhlar bo'yicha hisob */}

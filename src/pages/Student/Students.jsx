@@ -38,6 +38,11 @@ const CLEARABLE = [
   "parent_relation",
   "extra_phone",
   "telegram",
+  "parent_telegram",
+  "parent2_full_name",
+  "parent2_phone",
+  "parent2_relation",
+  "parent2_telegram",
   "note",
 ];
 

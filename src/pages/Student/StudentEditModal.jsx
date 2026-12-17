@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import { ParentTelegramField, SecondParentBlock } from "./ParentFields";
 import CloseIcon from "@mui/icons-material/Close";
 import AddIcon from "@mui/icons-material/Add";
 import SearchIcon from "@mui/icons-material/Search";
@@ -52,6 +53,11 @@ export default function StudentEditModal({ student, onClose, onSave }) {
       parent_relation: student.parent_relation || "",
       extra_phone: student.extra_phone || "",
       telegram: student.telegram || "",
+      parent_telegram: student.parent_telegram || "",
+      parent2_full_name: student.parent2_full_name || "",
+      parent2_phone: student.parent2_phone || "",
+      parent2_relation: student.parent2_relation || "",
+      parent2_telegram: student.parent2_telegram || "",
       note: student.note || "",
     });
 
@@ -307,7 +313,10 @@ export default function StudentEditModal({ student, onClose, onSave }) {
                 </select>
               </div>
             </div>
+            <ParentTelegramField form={form} setForm={setForm} inputCls={inputCls} />
           </div>
+
+          <SecondParentBlock form={form} setForm={setForm} inputCls={inputCls} />
 
           {/* Qo'shimcha aloqa */}
           <div className="grid grid-cols-2 gap-3">
