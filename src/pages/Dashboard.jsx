@@ -73,6 +73,7 @@ export default function DashboardPage() {
   const stats = [
     {
       label: t("stats_groups"),
+      to: "/groups",
       value: statsData.groups,
       icon: GroupIcon,
       bg: "bg-[#f0f4ff] dark:bg-slate-700/50",
@@ -80,6 +81,7 @@ export default function DashboardPage() {
     },
     {
       label: t("stats_courses"),
+      to: "/settings/courses",
       value: statsData.courses,
       icon: BookIcon,
       bg: "bg-[#f0f4ff] dark:bg-slate-700/50",
@@ -87,6 +89,7 @@ export default function DashboardPage() {
     },
     {
       label: t("stats_students"),
+      to: "/students",
       value: statsData.students,
       icon: PersonIcon,
       bg: "bg-[#f0f4ff] dark:bg-slate-700/50",
@@ -94,6 +97,7 @@ export default function DashboardPage() {
     },
     {
       label: t("stats_teachers"),
+      to: "/teachers",
       value: statsData.teachers,
       icon: SchoolIcon,
       bg: "bg-[#f0f4ff] dark:bg-slate-700/50",
@@ -118,9 +122,10 @@ export default function DashboardPage() {
           {stats.map((stat) => {
             const Icon = stat.icon;
             return (
-              <div
+              <Link
                 key={stat.label}
-                className="bg-white dark:bg-slate-800 border border-gray-100 dark:border-slate-700 rounded-xl shadow-sm p-6 hover:shadow-md hover:border-[#1f39a1]/20 dark:hover:border-blue-500/30 transition-all duration-300 group"
+                to={stat.to}
+                className="block cursor-pointer bg-white dark:bg-slate-800 border border-gray-100 dark:border-slate-700 rounded-xl shadow-sm p-6 hover:shadow-md hover:border-[#1f39a1]/20 dark:hover:border-blue-500/30 transition-all duration-300 group"
               >
                 <div className="flex justify-between items-start">
                   <div>
@@ -141,7 +146,7 @@ export default function DashboardPage() {
                     <Icon className={`${stat.color} w-6 h-6`} />
                   </div>
                 </div>
-              </div>
+              </Link>
             );
           })}
         </div>

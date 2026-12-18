@@ -101,8 +101,17 @@ export default function StudentsPage() {
 
   const fetchStudents = useCallback(async (status = "active") => {
     try {
-      const res = await api.get(`/students?status=${status}`);
-      setStudents(res.data.data || []);
+      // Server 10 tadan beradi — hamma sahifalarni (100 tadan) yig'amiz
+      const all = [];
+      let page = 1;
+      let totalPages = 1;
+      do {
+        const res = await api.get(`/students?status=${status}&limit=100&page=${page}`);
+        all.push(...(res.data.data || []));
+        totalPages = res.data.meta?.totalPages || 1;
+        page += 1;
+      } while (page <= totalPages);
+      setStudents(all);
     } catch (err) {
       console.error("Xato:", err);
     }
