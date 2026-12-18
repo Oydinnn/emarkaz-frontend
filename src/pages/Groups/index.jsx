@@ -911,17 +911,30 @@ export default function Groups() {
 
   useEffect(() => {
     const fetchOptions = async () => {
+      // Server talabalarni 10 tadan beradi — hamma faol talabalarni (100 tadan) yig'amiz
+      const fetchAllStudents = async () => {
+        const all = [];
+        let page = 1;
+        let totalPages = 1;
+        do {
+          const res = await api.get(`/students?status=active&limit=100&page=${page}`);
+          all.push(...(res.data?.data || []));
+          totalPages = res.data?.meta?.totalPages || 1;
+          page += 1;
+        } while (page <= totalPages);
+        return all;
+      };
       const [c, r, t, s] = await Promise.all([
         api.get("/courses"),
         api.get("/rooms"),
         api.get("/teachers"),
-        api.get("/students"),
+        fetchAllStudents(),
       ]);
       setOptions({
         courses: c.data?.data || [],
         rooms: r.data?.data || [],
         allTeachers: t.data?.data || [],
-        allStudents: s.data?.data || [],
+        allStudents: s,
       });
     };
     fetchOptions();
