@@ -394,17 +394,21 @@ export default function GroupLessonDay({ date, guruh, onBack, onSelectDate }) {
   // Teacher: faqat bugun va faqat dars vaqti ichida.
   // Jadvaldan tashqari kun: faqat paket kurslarda (izoh bilan). Ustoz — faqat bugun, istalgan vaqtda.
   const isPackage = guruh.course?.billing_type === "PACKAGE";
+  // Oylik kursda qo'shimcha (bepul) darsga ruxsat bo'lsa, jadvaldan tashqari kun ham ochiladi
+  const freeExtra = !isPackage && !!guruh.course?.allow_extra_lessons;
+  const extraAllowed = isPackage || freeExtra;
   const extraDay = !(guruh.week_day || []).includes(weekDayOf(d));
   const windowStatus = isTeacher && isToday && !extraDay ? getLessonWindowStatus(guruh) : null;
-  const canEdit = isFuture || (extraDay && !isPackage)
+  const canEdit = isFuture || (extraDay && !extraAllowed)
     ? false
     : isTeacher
       ? isToday && (extraDay || windowStatus === "ok" || windowStatus === "unknown")
       : true;
 
   let lockMessage = null;
-  if (!isFuture && extraDay && !isPackage) {
-    lockMessage = "Bu kun guruh jadvalida yo'q. Oylik kursda dars faqat jadvaldagi kunlarda bo'ladi.";
+  if (!isFuture && extraDay && !extraAllowed) {
+    lockMessage =
+      "Bu kun guruh jadvalida yo'q. Oylik kursda dars faqat jadvaldagi kunlarda bo'ladi (qo'shimcha darslar uchun kurs sozlamasida ruxsat bering).";
   } else if (!isFuture && !canEdit) {
     if (isPast) {
       lockMessage = "Bu dars kuni o'tib ketgan. Faqat admin o'zgartira oladi.";
@@ -601,11 +605,14 @@ export default function GroupLessonDay({ date, guruh, onBack, onSelectDate }) {
             </div>
           )}
 
-          {extraDay && isPackage && !isFuture && (
+          {extraDay && extraAllowed && !isFuture && (
             <div className="mb-5 w-full sm:w-2/3 lg:w-1/2 rounded-xl border border-purple-200 bg-purple-50/60 p-4">
-              <p className="text-sm font-semibold text-purple-700">Jadvaldan tashqari dars kuni</p>
+              <p className="text-sm font-semibold text-purple-700">
+                {freeExtra ? "Qo'shimcha (bepul) dars" : "Jadvaldan tashqari dars kuni"}
+              </p>
               <p className="text-xs text-purple-600/80 mt-0.5">
                 Bu kun guruh jadvalida yo'q. Nega shu kuni dars bo'lganini aniq yozing.
+                {freeExtra && " Talaba to'lovi va ustoz haqiga ta'sir qilmaydi."}
               </p>
               <label className="mt-3 block text-xs font-medium text-gray-700">
                 Izoh <span className="text-red-500">*</span>

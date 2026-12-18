@@ -18,12 +18,13 @@ const emptyForm = {
   description: "",
   billingType: "MONTHLY",
   packageLessons: "8",
+  allowExtra: false,
 };
 
 const billingPayload = (data) =>
   data.billingType === "PACKAGE"
-    ? { billing_type: "PACKAGE", package_lessons: parseInt(data.packageLessons) }
-    : { billing_type: "MONTHLY", package_lessons: null };
+    ? { billing_type: "PACKAGE", package_lessons: parseInt(data.packageLessons), allow_extra_lessons: false }
+    : { billing_type: "MONTHLY", package_lessons: null, allow_extra_lessons: !!data.allowExtra };
 
 export default function Courses() {
   const [courses, setCourses] = useState([]);
@@ -153,6 +154,7 @@ export default function Courses() {
       description: course.description || "",
       billingType: course.billing_type || "MONTHLY",
       packageLessons: course.package_lessons ? String(course.package_lessons) : "8",
+      allowExtra: !!course.allow_extra_lessons,
     });
     setDrawerOpen(true);
   };
@@ -295,6 +297,11 @@ export default function Courses() {
                       ? `Paket · ${course.package_lessons} dars`
                       : "Oylik"}
                   </span>
+                  {course.billing_type !== "PACKAGE" && course.allow_extra_lessons && (
+                    <span className="text-xs px-2 py-0.5 bg-purple-50 border border-purple-200 rounded-md text-purple-700 font-medium">
+                      + qo'shimcha darslar
+                    </span>
+                  )}
                 </div>
               </div>
             ))}
@@ -391,6 +398,23 @@ export default function Courses() {
               <option value="PACKAGE">Paket (har N ta dars uchun to'lanadi)</option>
             </select>
           </div>
+
+          {form.billingType === "MONTHLY" && (
+            <label className="flex items-start gap-2.5 rounded-lg border border-purple-200 bg-purple-50/60 dark:bg-slate-800 dark:border-slate-700 px-3 py-2.5 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={!!form.allowExtra}
+                onChange={(e) => setForm({ ...form, allowExtra: e.target.checked })}
+                className="mt-0.5 h-4 w-4 accent-purple-600"
+              />
+              <span className="text-sm">
+                <span className="font-medium text-purple-700 dark:text-purple-300">Qo'shimcha (bepul) darslar bo'ladi</span>
+                <span className="block text-xs text-gray-500 dark:text-slate-400 mt-0.5">
+                  Jadvaldan tashqari kunlarda izoh bilan dars qo'shiladi. Talaba to'lovi va ustoz haqi o'zgarmaydi.
+                </span>
+              </span>
+            </label>
+          )}
 
           {form.billingType === "PACKAGE" && (
             <div>

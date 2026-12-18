@@ -134,6 +134,11 @@ function Stat({ stat }) {
       <div className={`text-sm font-bold ${percentColor(stat.percent)}`}>
         {stat.percent}%
       </div>
+      {stat.extra?.total > 0 && (
+        <div className="text-[10px] font-medium text-purple-600" title="Qo'shimcha (bepul) darslar davomati">
+          qo'sh: {stat.extra.present}/{stat.extra.total}
+        </div>
+      )}
       {stat.late > 0 && (
         <div className="text-[10px] font-medium text-orange-500" title="Shu oyda kech kelgan kunlar soni">
           kech: {stat.late}
@@ -162,6 +167,9 @@ export default function JournalTab({ guruh, month, onMonthChange, onOpenDay }) {
   const { role } = useAuth();
   const isTeacher = String(role || "").toUpperCase() === "TEACHER";
   const isPackage = guruh?.course?.billing_type === "PACKAGE";
+  // Oylik kursda qo'shimcha (bepul) darslarga ruxsat (kurs sozlamasi)
+  const freeExtra = !isPackage && !!guruh?.course?.allow_extra_lessons;
+  const canAddDay = isPackage || freeExtra;
   const todayKey = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Tashkent" });
   const startKey = (guruh?.start_date || "").slice(0, 10);
   const [addOpen, setAddOpen] = useState(false);
@@ -381,18 +389,32 @@ export default function JournalTab({ guruh, month, onMonthChange, onOpenDay }) {
         >
           <ChevronRightIcon style={{ fontSize: 20 }} />
         </button>
-        {isPackage && (
+        {canAddDay && (
           <button
             type="button"
             onClick={() => {
               setAddDate(todayKey);
               setAddOpen(true);
             }}
-            className="ml-auto inline-flex items-center gap-1 rounded-lg border border-[#1f39a1]/30 px-3 py-1.5 text-xs font-medium text-[#1f39a1] hover:bg-[#f0f4ff]"
-            title="Jadvaldan tashqari kunda bo'lgan dars (paket kurs)"
+            className={`ml-auto inline-flex items-center gap-1 rounded-lg border px-3 py-1.5 text-xs font-medium ${
+              freeExtra
+                ? "border-purple-300 text-purple-700 hover:bg-purple-50"
+                : "border-[#1f39a1]/30 text-[#1f39a1] hover:bg-[#f0f4ff]"
+            }`}
+            title={
+              freeExtra
+                ? "Qo'shimcha (bepul) dars: to'lov va ustoz haqiga ta'sir qilmaydi"
+                : "Jadvaldan tashqari kunda bo'lgan dars (paket kurs)"
+            }
           >
             <AddIcon style={{ fontSize: 16 }} />
-            {isTeacher ? "Bugungi dars (jadvaldan tashqari)" : "Dars kuni qo'shish"}
+            {freeExtra
+              ? isTeacher
+                ? "Bugungi qo'shimcha dars"
+                : "Qo'shimcha dars"
+              : isTeacher
+                ? "Bugungi dars (jadvaldan tashqari)"
+                : "Dars kuni qo'shish"}
           </button>
         )}
       </div>
@@ -446,7 +468,7 @@ export default function JournalTab({ guruh, month, onMonthChange, onOpenDay }) {
                             className="block text-[9px] font-semibold text-purple-600"
                             title={dayTitle(day)}
                           >
-                            qo'shimcha
+                            {day.free ? "qo'shimcha · bepul" : "qo'shimcha"}
                           </span>
                         )}
                         {day.status === "cancelled" && (
@@ -797,11 +819,19 @@ export default function JournalTab({ guruh, month, onMonthChange, onOpenDay }) {
         <>
           <div className="fixed inset-0 bg-black/30 z-40" onClick={() => setAddOpen(false)} />
           <div className="fixed left-1/2 top-1/2 z-50 w-[360px] max-w-[92vw] -translate-x-1/2 -translate-y-1/2 rounded-xl bg-white p-5 shadow-2xl">
-            <h3 className="text-base font-semibold text-gray-800">Dars kuni qo'shish</h3>
+            <h3 className="text-base font-semibold text-gray-800">
+              {freeExtra ? "Qo'shimcha dars" : "Dars kuni qo'shish"}
+            </h3>
             <p className="mt-1 text-xs text-gray-500">
               Jadvaldan tashqari kunda bo'lgan dars. Keyingi oynada yo'qlama qilasiz va{" "}
               <b>izoh yozish majburiy</b> (nega shu kuni dars bo'lgani).
             </p>
+            {freeExtra && (
+              <p className="mt-2 rounded-lg bg-purple-50 px-3 py-2 text-xs text-purple-700">
+                Bepul dars: talaba to'lovi va ustoz haqi o'zgarmaydi. Jadvaldagi kunni tanlasangiz, oddiy (asosiy)
+                dars ochiladi.
+              </p>
+            )}
             <label className="mt-4 block text-sm font-medium text-gray-700">Sana</label>
             <input
               type="date"
