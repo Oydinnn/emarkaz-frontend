@@ -12,7 +12,6 @@ import BookIcon from "@mui/icons-material/Book";
 import MeetingRoomIcon from "@mui/icons-material/MeetingRoom";
 import PeopleIcon from "@mui/icons-material/People";
 import EmailIcon from "@mui/icons-material/Email";
-import WarningIcon from "@mui/icons-material/Warning";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import { useSidebar } from "../contexts/SidebarContext";
@@ -265,46 +264,6 @@ export default function Sidebar() {
           </nav>
         </div>
 
-        {/* Obuna kartasi (Tolov qismi) */}
-        {!isCollapsed && (
-          <div className="p-6">
-            <div className="bg-gradient-to-r from-[#f0f4ff] to-red-50 dark:from-slate-800 dark:to-slate-800/60 rounded-xl shadow-sm p-4 border border-gray-100 dark:border-slate-800 transition-colors duration-300">
-              <div className="flex justify-between items-start mb-4">
-                <div>
-                  <h3 className="text-lg font-semibold text-gray-800 dark:text-white">
-                    {t("subscription")}
-                  </h3>
-                  <p className="text-gray-600 dark:text-gray-300 text-sm">
-                    {t("sub_expired")}
-                  </p>
-                </div>
-                <WarningIcon className="text-2xl text-orange-500" />
-              </div>
-
-              <div className="mb-4">
-                <div className="flex justify-between text-sm mb-1 dark:text-gray-300">
-                  <span>{t("days_left")}</span>
-                  <span className="font-semibold text-[#1f39a1] dark:text-blue-400">
-                    5 / 30
-                  </span>
-                </div>
-                <div className="w-full bg-gray-200 dark:bg-slate-700 rounded-full h-2">
-                  <div
-                    className="bg-[#1f39a1] dark:bg-blue-600 h-2 rounded-full"
-                    style={{ width: "16%" }}
-                  />
-                </div>
-              </div>
-              <button className="w-full bg-[#1f39a1] dark:bg-blue-600 hover:bg-[#162870] dark:hover:bg-blue-700 text-white font-normal py-2 px-2 rounded-lg transition-all duration-300 shadow-md hover:shadow-lg flex items-center justify-center gap-2 cursor-pointer">
-                <span>🔄</span> {t("renew_sub")}{" "}
-              </button>
-
-              <p className="text-xs text-gray-500 dark:text-gray-400 text-center mt-3">
-                {t("sub_warning")}{" "}
-              </p>
-            </div>
-          </div>
-        )}
       </aside>
     </div>
   );
