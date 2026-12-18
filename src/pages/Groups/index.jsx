@@ -20,6 +20,66 @@ import ToggleOffIcon from "@mui/icons-material/ToggleOff";
 import api from "../../services/axios";
 import { DayTimesEditor, cleanDayTimes, scheduleText, sortDays } from "./dayTimes";
 
+// Talabani qidirib tanlash (ism, login yoki telefon bo'yicha)
+function StudentPicker({ students, selected, onPick, className }) {
+  const [q, setQ] = useState("");
+  const [open, setOpen] = useState(false);
+  const text = q.trim().toLowerCase();
+  // Telefon bo'yicha faqat raqam (va + - ( ) bo'shliq) yozilganda qidiriladi
+  const isPhoneQuery = /^[\d\s+()-]+$/.test(q.trim());
+  const digits = isPhoneQuery ? q.replace(/\D/g, "") : "";
+  const list = students
+    .filter((s) => !selected.includes(s.id))
+    .filter(
+      (s) =>
+        !text ||
+        s.full_name?.toLowerCase().includes(text) ||
+        s.username?.toLowerCase().includes(text) ||
+        (digits.length > 0 && (s.phone || "").replace(/\D/g, "").includes(digits))
+    )
+    .slice(0, 50);
+
+  return (
+    <div className="relative">
+      <input
+        type="text"
+        className={className}
+        value={q}
+        placeholder="Ism, login yoki telefon bo'yicha qidiring..."
+        onChange={(e) => {
+          setQ(e.target.value);
+          setOpen(true);
+        }}
+        onFocus={() => setOpen(true)}
+        onBlur={() => setOpen(false)}
+      />
+      {open && (
+        <div className="absolute left-0 right-0 z-50 mt-1 max-h-60 overflow-y-auto bg-white border border-gray-200 rounded-lg shadow-lg">
+          {list.length === 0 ? (
+            <div className="px-3 py-2 text-sm text-gray-400">Topilmadi</div>
+          ) : (
+            list.map((s) => (
+              <button
+                key={s.id}
+                type="button"
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  onPick(s.id);
+                  setQ("");
+                }}
+                className="w-full text-left px-3 py-2 text-sm hover:bg-[#f0f4ff] flex justify-between gap-2"
+              >
+                <span className="text-gray-700">{s.full_name}</span>
+                <span className="text-xs text-gray-400">{s.phone}</span>
+              </button>
+            ))
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 // ============================================================
 // JADVAL USTUNLARI — header va row uchun bir xil kenglik
 // ============================================================
@@ -366,22 +426,12 @@ function GuruhQoshishModal({ onClose, onSave, options  }) {
             <label className="text-[11px] font-bold text-gray-400 uppercase tracking-wider block mb-1">
               Talabalar
             </label>
-            <select
+            <StudentPicker
               className={inputCls}
-              value="" // Tanlangandan keyin yana "tanlang" holatiga qaytishi uchun
-              onChange={(e) => toggleSelection("students", e.target.value)}
-            >
-              <option value="">O'quvchini tanlang...</option>
-              {options.allStudents.map((s) => (
-                <option
-                  key={s.id}
-                  value={s.id}
-                  disabled={forma.students.includes(s.id)} // Tanlangan bo'lsa o'chirib qo'yamiz
-                >
-                  {s.full_name}
-                </option>
-              ))}
-            </select>
+              students={options.allStudents}
+              selected={forma.students}
+              onPick={(id) => toggleSelection("students", id)}
+            />
 
             {/* Tanlangan talabalarni ko'rsatish (Chips) */}
             <div className="flex flex-wrap gap-2 mt-2">
@@ -693,22 +743,12 @@ function GuruhTahrirlashModal({ guruh, onClose, onSave, options  }) {
               Talabalar
             </label>
 
-            <select
+            <StudentPicker
               className={inputCls}
-              value=""
-              onChange={(e) => toggleSelection("students", e.target.value)}
-            >
-              <option value="">O'quvchini tanlang...</option>
-              {options.allStudents.map((s) => (
-                <option
-                  key={s.id}
-                  value={s.id}
-                  disabled={forma.students.includes(s.id)}
-                >
-                  {s.full_name}
-                </option>
-              ))}
-            </select>
+              students={options.allStudents}
+              selected={forma.students}
+              onPick={(id) => toggleSelection("students", id)}
+            />
             <div className="flex flex-wrap gap-2 mt-2">
               {forma.students.map((id) => {
                 const s = options.allStudents.find((s) => s.id === id);
