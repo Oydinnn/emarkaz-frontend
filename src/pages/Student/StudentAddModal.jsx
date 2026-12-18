@@ -93,8 +93,7 @@ export default function StudentAddModal({ open, onClose, onSave }) {
     USERNAME_REGEX.test(username) &&
     form.phone.trim() &&
     form.password.length >= 6 &&
-    form.birth_date &&
-    (!minor || (form.parent_full_name.trim() && form.parent_phone.trim()));
+    form.birth_date;
 
   function openGroupModal() {
     setTempSelectedGroups([...selectedGroups]);
@@ -274,13 +273,13 @@ export default function StudentAddModal({ open, onClose, onSave }) {
               <p className="text-sm font-semibold text-gray-700">Ota-ona / vasiy</p>
               <p className={`text-xs mt-0.5 ${minor ? "text-amber-600" : "text-gray-400"}`}>
                 {minor
-                  ? "O'quvchi 18 yoshga to'lmagan: F.I.O. va telefon majburiy."
+                  ? "Ixtiyoriy. O'quvchi 18 yoshga to'lmagan: ota-ona ma'lumotini kiritish tavsiya etiladi."
                   : "Ixtiyoriy."}
               </p>
             </div>
             <div>
               <label className="text-sm font-medium text-gray-700 mb-1 block">
-                F.I.O. {minor && "*"}
+                F.I.O.
               </label>
               <input
                 type="text"
@@ -293,7 +292,7 @@ export default function StudentAddModal({ open, onClose, onSave }) {
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="text-sm font-medium text-gray-700 mb-1 block">
-                  Telefon {minor && "*"}
+                  Telefon
                 </label>
                 <input
                   type="tel"
