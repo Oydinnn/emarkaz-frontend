@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import api from "../services/axios";
 import GroupIcon from "@mui/icons-material/Group";
 import SchoolIcon from "@mui/icons-material/School";
@@ -14,6 +14,220 @@ const STATUS_STYLES = {
   inactive: "bg-gray-200 text-gray-600",
   freeze: "bg-blue-100 text-blue-600",
 };
+
+const WEEKDAYS_UZ = ["Yakshanba", "Dushanba", "Seshanba", "Chorshanba", "Payshanba", "Juma", "Shanba"];
+const MONTHS_UZ = ["yanvar", "fevral", "mart", "aprel", "may", "iyun", "iyul", "avgust", "sentabr", "oktabr", "noyabr", "dekabr"];
+
+const LESSON_STATUS = {
+  upcoming: { label: "Kutilmoqda", icon: "⏳", cls: "bg-gray-100 text-gray-600" },
+  ongoing: { label: "Davom etmoqda", icon: "🟢", cls: "bg-green-100 text-green-700" },
+  done: { label: "Yo'qlama qilindi", icon: "✅", cls: "bg-blue-100 text-[#1f39a1]" },
+  missed: { label: "Yo'qlama qilinmagan", icon: "⚠️", cls: "bg-red-100 text-red-600" },
+  cancelled: { label: "Bekor qilingan", icon: "❌", cls: "bg-gray-100 text-gray-500" },
+};
+
+function keyAddDays(key, n) {
+  const [y, m, d] = key.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d + n));
+  return dt.toISOString().slice(0, 10);
+}
+
+function dayTitle(key, todayKey) {
+  const [y, m, d] = key.split("-").map(Number);
+  const wd = WEEKDAYS_UZ[new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
+  const text = `${d}-${MONTHS_UZ[m - 1]}, ${wd}`;
+  if (key === todayKey) return `Bugun · ${text}`;
+  if (key === keyAddDays(todayKey, 1)) return `Ertaga · ${text}`;
+  if (key === keyAddDays(todayKey, -1)) return `Kecha · ${text}`;
+  return text;
+}
+
+// Kunlik dars jadvali: vaqt bo'yicha, holati bilan. Qator bosilsa o'sha kungi dars ochiladi
+function DaySchedule() {
+  const navigate = useNavigate();
+  const [date, setDate] = useState(null); // null = bugun (server aniqlaydi)
+  const [data, setData] = useState({ date: null, today: null, items: [] });
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    let alive = true;
+    setLoading(true);
+    setError(null);
+    api
+      .get(`/groups/day-schedule${date ? `?date=${date}` : ""}`)
+      .then((res) => {
+        if (!alive) return;
+        setData({ date: res.data.date, today: res.data.today, items: res.data.data || [] });
+      })
+      .catch((err) => {
+        if (!alive) return;
+        setError(err.response?.data?.message || "Jadvalni yuklab bo'lmadi");
+      })
+      .finally(() => alive && setLoading(false));
+    return () => {
+      alive = false;
+    };
+  }, [date]);
+
+  // "Davom etmoqda" / "Kutilmoqda" holatini yangilab turish (har 2 daqiqada)
+  useEffect(() => {
+    if (date && date !== data.today) return;
+    const id = setInterval(() => {
+      api
+        .get(`/groups/day-schedule${date ? `?date=${date}` : ""}`)
+        .then((res) => setData({ date: res.data.date, today: res.data.today, items: res.data.data || [] }))
+        .catch(() => {});
+    }, 120000);
+    return () => clearInterval(id);
+  }, [date, data.today]);
+
+  const current = data.date;
+  const today = data.today;
+  const go = (n) => current && setDate(keyAddDays(current, n));
+  const counts = data.items.reduce((acc, x) => ({ ...acc, [x.status]: (acc[x.status] || 0) + 1 }), {});
+
+  return (
+    <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-gray-100 dark:border-slate-700 p-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <h3 className="text-lg font-semibold text-gray-800 dark:text-white">Dars jadvali</h3>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            onClick={() => go(-1)}
+            className="w-8 h-8 rounded-lg border border-gray-200 dark:border-slate-600 text-gray-600 dark:text-gray-300 hover:bg-[#f0f4ff] dark:hover:bg-slate-700"
+            title="Oldingi kun"
+          >
+            ◀
+          </button>
+          <span className="min-w-[210px] text-center text-sm font-semibold text-[#1f39a1] dark:text-blue-400">
+            {current && today ? dayTitle(current, today) : "…"}
+          </span>
+          <button
+            onClick={() => go(1)}
+            className="w-8 h-8 rounded-lg border border-gray-200 dark:border-slate-600 text-gray-600 dark:text-gray-300 hover:bg-[#f0f4ff] dark:hover:bg-slate-700"
+            title="Keyingi kun"
+          >
+            ▶
+          </button>
+          <button
+            onClick={() => setDate(null)}
+            className={`px-3 h-8 rounded-lg text-sm border ${
+              current && current === today
+                ? "bg-[#1f39a1] text-white border-[#1f39a1]"
+                : "border-gray-200 dark:border-slate-600 text-gray-600 dark:text-gray-300 hover:bg-[#f0f4ff] dark:hover:bg-slate-700"
+            }`}
+          >
+            Bugun
+          </button>
+          <button
+            onClick={() => today && setDate(keyAddDays(today, 1))}
+            className={`px-3 h-8 rounded-lg text-sm border ${
+              today && current === keyAddDays(today, 1)
+                ? "bg-[#1f39a1] text-white border-[#1f39a1]"
+                : "border-gray-200 dark:border-slate-600 text-gray-600 dark:text-gray-300 hover:bg-[#f0f4ff] dark:hover:bg-slate-700"
+            }`}
+          >
+            Ertaga
+          </button>
+        </div>
+      </div>
+
+      {/* Qisqa xulosa */}
+      {!loading && !error && data.items.length > 0 && (
+        <div className="flex flex-wrap gap-2 mb-4 text-xs">
+          <span className="px-2 py-1 rounded-full bg-[#f0f4ff] text-[#1f39a1] font-medium">
+            Jami: {data.items.length} ta dars
+          </span>
+          {Object.entries(LESSON_STATUS).map(([k, v]) =>
+            counts[k] ? (
+              <span key={k} className={`px-2 py-1 rounded-full font-medium ${v.cls}`}>
+                {v.icon} {v.label}: {counts[k]}
+              </span>
+            ) : null
+          )}
+        </div>
+      )}
+
+      <div className="overflow-x-auto">
+        <table className="w-full">
+          <thead className="bg-[#f0f4ff] dark:bg-slate-700/50 border-b border-gray-200 dark:border-slate-700">
+            <tr>
+              {["Vaqt", "Guruh", "O'qituvchi", "Xona", "Talaba", "Holat"].map((h) => (
+                <th
+                  key={h}
+                  className="text-left py-3 px-4 text-sm font-semibold text-[#1f39a1] dark:text-blue-400 whitespace-nowrap"
+                >
+                  {h}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {loading ? (
+              <tr>
+                <td colSpan="6" className="text-center py-8 text-gray-400 text-sm">
+                  Yuklanmoqda...
+                </td>
+              </tr>
+            ) : error ? (
+              <tr>
+                <td colSpan="6" className="text-center py-8 text-red-500 text-sm">
+                  {error}
+                </td>
+              </tr>
+            ) : data.items.length === 0 ? (
+              <tr>
+                <td colSpan="6" className="text-center py-8 text-[#4a5568] dark:text-gray-400 text-sm">
+                  Bu kunda dars yo'q
+                </td>
+              </tr>
+            ) : (
+              data.items.map((x) => {
+                const st = LESSON_STATUS[x.status] || LESSON_STATUS.upcoming;
+                return (
+                  <tr
+                    key={x.group_id}
+                    onClick={() => navigate(`/groups/${x.group_id}?tab=lessons&day=${current}`)}
+                    className={`border-b border-gray-100 dark:border-slate-700 cursor-pointer hover:bg-[#f0f4ff]/60 dark:hover:bg-slate-700/40 ${
+                      x.status === "cancelled" ? "opacity-60" : ""
+                    }`}
+                    title="O'sha kungi darsni ochish"
+                  >
+                    <td className="py-3 px-4 text-sm font-semibold text-gray-800 dark:text-white whitespace-nowrap">
+                      {x.start}–{x.end}
+                    </td>
+                    <td className="py-3 px-4 text-sm">
+                      <div className="font-medium text-[#1f39a1] dark:text-blue-400">{x.group}</div>
+                      <div className="text-xs text-gray-400">
+                        {x.course}
+                        {x.extra && (
+                          <span className="ml-1 text-purple-600" title={x.note || ""}>
+                            · qo'shimcha dars
+                          </span>
+                        )}
+                      </div>
+                    </td>
+                    <td className="py-3 px-4 text-sm text-gray-700 dark:text-gray-300">
+                      {x.teachers.length ? x.teachers.join(", ") : "—"}
+                    </td>
+                    <td className="py-3 px-4 text-sm text-gray-700 dark:text-gray-300">{x.room || "—"}</td>
+                    <td className="py-3 px-4 text-sm text-gray-700 dark:text-gray-300">{x.students}</td>
+                    <td className="py-3 px-4 text-sm">
+                      <span className={`inline-block px-2 py-1 rounded-full text-xs font-medium whitespace-nowrap ${st.cls}`}>
+                        {st.icon} {st.label}
+                      </span>
+                      {x.reason && <div className="text-xs text-gray-400 mt-1">{x.reason}</div>}
+                    </td>
+                  </tr>
+                );
+              })
+            )}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
 
 export default function DashboardPage() {
   const { t } = useLanguage();
@@ -242,43 +456,7 @@ export default function DashboardPage() {
         )}
 
         {/* Dars Jadvali */}
-        <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-gray-100 dark:border-slate-700 p-6">
-          <h3 className="text-lg font-semibold text-gray-800 dark:text-white mb-4">
-            {t("lesson_schedule")}
-          </h3>
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead className="bg-[#f0f4ff] dark:bg-slate-700/50 border-b border-gray-200 dark:border-slate-700">
-                <tr>
-                  {[
-                    { key: "col_time" },
-                    { key: "col_classes" },
-                    { key: "col_subjects" },
-                    { key: "col_teacher" },
-                    { key: "col_status" },
-                  ].map((col) => (
-                    <th
-                      key={col.key}
-                      className="text-left py-3 px-4 text-sm font-semibold text-[#1f39a1] dark:text-blue-400"
-                    >
-                      {t(col.key)}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td
-                    colSpan="5"
-                    className="text-center py-8 text-[#4a5568] dark:text-gray-400 text-sm"
-                  >
-                    {t("no_lessons")}
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
+        <DaySchedule />
       </div>
     </main>
   );

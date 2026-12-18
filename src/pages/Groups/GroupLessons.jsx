@@ -261,7 +261,13 @@ export default function GroupLessons({ guruh }) {
   const [summary, setSummary] = useState({});
   const [loading, setLoading] = useState(true);
   const [journalMonth, setJournalMonth] = useState(() => monthKeyOf());
-  const [openDay, setOpenDay] = useState(null);
+  // Dashboard jadvalidan kelganda (?day=YYYY-MM-DD) o'sha kungi dars darhol ochiladi
+  const [openDay, setOpenDay] = useState(() => {
+    const key = new URLSearchParams(location.search).get("day");
+    if (!key || !/^\d{4}-\d{2}-\d{2}$/.test(key)) return null;
+    const [y, m, d] = key.split("-").map(Number);
+    return new Date(y, m - 1, d);
+  });
 
   // ── Uy vazifalarni yuklash ──
   useEffect(() => {
