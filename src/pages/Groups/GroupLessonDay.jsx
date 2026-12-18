@@ -127,6 +127,10 @@ export default function GroupLessonDay({ date, guruh, onBack, onSelectDate }) {
   const [lesson, setLesson] = useState(null);
   const [loading, setLoading] = useState(false);
   const [description, setDescription] = useState("");
+  // Jadvaldan tashqari (qo'shimcha) dars kunining izohi
+  const [note, setNote] = useState("");
+  // Oyning haqiqiy dars kunlari (jadval + qo'shimcha kunlar + bekor qilinganlar) — jurnaldan
+  const [journalDates, setJournalDates] = useState(null);
   const [successOpen, setSuccessOpen] = useState(false);
   const [tgStatus, setTgStatus] = useState(null); // { status: sent|edited|failed|off, error }
   const [, setTick] = useState(0);
@@ -189,6 +193,23 @@ export default function GroupLessonDay({ date, guruh, onBack, onSelectDate }) {
   const usePlan = !isOtherTheme && !!plan;
   const shownTopic = usePlan ? plan.topic : themeText;
 
+  // Sanalar qatori uchun: shu oyning haqiqiy dars kunlari (qo'shimcha kunlar ham)
+  useEffect(() => {
+    if (!guruh?.id || !date) return;
+    const month = new Date(date).toLocaleDateString("en-CA").slice(0, 7);
+    let off = false;
+    api
+      .get(`/groups/${guruh.id}/journal?month=${month}`)
+      .then((res) => {
+        const days = res.data?.data?.days ?? [];
+        if (!off) setJournalDates(days.map((x) => x.date));
+      })
+      .catch(() => !off && setJournalDates(null));
+    return () => {
+      off = true;
+    };
+  }, [guruh?.id, date]);
+
   // yuklash: dars va yo'qlama uchun API chaqiruvi (date param ga mos)
   useEffect(() => {
     if (!guruh?.id || !date) return;
@@ -202,6 +223,7 @@ export default function GroupLessonDay({ date, guruh, onBack, onSelectDate }) {
           setLesson(data.lesson);
           setThemeText(data.lesson.topic || "");
           setDescription(data.lesson.description || "");
+          setNote(data.lesson.note || "");
           // map attendance
           if (Array.isArray(data.attendance)) {
             setStudents((prevStudents) => {
@@ -236,9 +258,14 @@ export default function GroupLessonDay({ date, guruh, onBack, onSelectDate }) {
 
   const saveLesson = async () => {
     if (!canEdit || !guruh?.id) return;
+    if (extraDay && note.trim().length < 3) {
+      alert("Jadvaldan tashqari dars kuni: izoh yozing (nega shu kuni dars bo'ldi)");
+      return;
+    }
     const isoDate = new Date(date).toLocaleDateString("en-CA");
     const payload = {
       topic: shownTopic,
+      ...(extraDay ? { note: note.trim() } : {}),
       description:
         usePlan && (!lesson || themeMode === "plan")
           ? plan.description || ""
@@ -270,6 +297,7 @@ export default function GroupLessonDay({ date, guruh, onBack, onSelectDate }) {
             setLesson(refData.lesson);
             setThemeText(refData.lesson.topic || "");
             setDescription(refData.lesson.description || "");
+            setNote(refData.lesson.note || "");
           }
           if (Array.isArray(refData?.attendance)) {
             setStudents((prevStudents) => {
@@ -307,6 +335,7 @@ export default function GroupLessonDay({ date, guruh, onBack, onSelectDate }) {
             setLesson(refData.lesson);
             setThemeText(refData.lesson.topic || "");
             setDescription(refData.lesson.description || "");
+            setNote(refData.lesson.note || "");
           }
           if (Array.isArray(refData?.attendance)) {
             setStudents((prevStudents) => {
@@ -363,15 +392,20 @@ export default function GroupLessonDay({ date, guruh, onBack, onSelectDate }) {
   // ── Tahrirlash huquqi ──
   // Admin/SuperAdmin: kelajakdan boshqa istalgan kunni tahrirlay oladi.
   // Teacher: faqat bugun va faqat dars vaqti ichida.
-  const windowStatus = isTeacher && isToday ? getLessonWindowStatus(guruh) : null;
-  const canEdit = isFuture
+  // Jadvaldan tashqari kun: faqat paket kurslarda (izoh bilan). Ustoz — faqat bugun, istalgan vaqtda.
+  const isPackage = guruh.course?.billing_type === "PACKAGE";
+  const extraDay = !(guruh.week_day || []).includes(weekDayOf(d));
+  const windowStatus = isTeacher && isToday && !extraDay ? getLessonWindowStatus(guruh) : null;
+  const canEdit = isFuture || (extraDay && !isPackage)
     ? false
     : isTeacher
-      ? isToday && (windowStatus === "ok" || windowStatus === "unknown")
+      ? isToday && (extraDay || windowStatus === "ok" || windowStatus === "unknown")
       : true;
 
   let lockMessage = null;
-  if (!isFuture && !canEdit) {
+  if (!isFuture && extraDay && !isPackage) {
+    lockMessage = "Bu kun guruh jadvalida yo'q. Oylik kursda dars faqat jadvaldagi kunlarda bo'ladi.";
+  } else if (!isFuture && !canEdit) {
     if (isPast) {
       lockMessage = "Bu dars kuni o'tib ketgan. Faqat admin o'zgartira oladi.";
     } else if (windowStatus === "after") {
@@ -396,11 +430,15 @@ export default function GroupLessonDay({ date, guruh, onBack, onSelectDate }) {
   const formattedDate = `${d.getDate()} ${OY_NOMLARI[d.getMonth()]}, ${d.getFullYear()}`;
   const formattedDateDot = `${String(d.getDate()).padStart(2, "0")}.${String(d.getMonth() + 1).padStart(2, "0")}.${d.getFullYear()}`;
 
-  const monthDays = computeLessonDays(
-    guruh.week_day || [],
-    d.getFullYear(),
-    d.getMonth(),
-  );
+  // Sanalar qatori: jadval kunlari + jurnaldagi haqiqiy kunlar (qo'shimcha/ko'chirilgan) + tanlangan kun
+  const keyOf = (x) => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`;
+  const dayKeys = new Set(computeLessonDays(guruh.week_day || [], d.getFullYear(), d.getMonth()).map(keyOf));
+  (journalDates || []).forEach((k) => dayKeys.add(k));
+  dayKeys.add(keyOf(d));
+  const monthDays = [...dayKeys].sort().map((k) => {
+    const [yy, mm, dd] = k.split("-").map(Number);
+    return new Date(yy, mm - 1, dd);
+  });
 
   return (
     <div className="min-h-screen bg-white">
@@ -560,6 +598,27 @@ export default function GroupLessonDay({ date, guruh, onBack, onSelectDate }) {
               <Alert severity="warning" variant="outlined">
                 {lockMessage}
               </Alert>
+            </div>
+          )}
+
+          {extraDay && isPackage && !isFuture && (
+            <div className="mb-5 w-full sm:w-2/3 lg:w-1/2 rounded-xl border border-purple-200 bg-purple-50/60 p-4">
+              <p className="text-sm font-semibold text-purple-700">Jadvaldan tashqari dars kuni</p>
+              <p className="text-xs text-purple-600/80 mt-0.5">
+                Bu kun guruh jadvalida yo'q. Nega shu kuni dars bo'lganini aniq yozing.
+              </p>
+              <label className="mt-3 block text-xs font-medium text-gray-700">
+                Izoh <span className="text-red-500">*</span>
+              </label>
+              <textarea
+                rows={2}
+                maxLength={300}
+                value={note}
+                disabled={!canEdit}
+                onChange={(e) => setNote(e.target.value)}
+                placeholder="Masalan: Sitora ishdan keyin keldi, seshanba o'rniga"
+                className="mt-1 w-full rounded-lg border border-purple-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-purple-300 disabled:bg-gray-50"
+              />
             </div>
           )}
 

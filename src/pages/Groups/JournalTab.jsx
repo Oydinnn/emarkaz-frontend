@@ -7,6 +7,9 @@ import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import CheckIcon from "@mui/icons-material/Check";
 import CloseIcon from "@mui/icons-material/Close";
 import EventBusyIcon from "@mui/icons-material/EventBusy";
+import EventRepeatIcon from "@mui/icons-material/EventRepeat";
+import AddIcon from "@mui/icons-material/Add";
+import { useAuth } from "../../contexts/AuthContext";
 import api from "../../services/axios";
 
 const OY_NOMLARI = [
@@ -54,6 +57,9 @@ const DAY_STYLE = {
 };
 
 function dayTitle(day) {
+  if (day.status === "held" && day.extra) {
+    return `Qo'shimcha dars kuni (jadvaldan tashqari)\nMavzu: ${day.topic || "—"}\nIzoh: ${day.note || "—"}`;
+  }
   if (day.status === "held") return day.topic || "Dars o'tilgan";
   if (day.status === "today") return "Bugun";
   if (day.status === "missed") return "Yo'qlama kiritilmagan";
@@ -142,6 +148,17 @@ export default function JournalTab({ guruh, month, onMonthChange, onOpenDay }) {
   const [cellFor, setCellFor] = useState(null); // { studentId, date } — ochilgan katak
   const [commentText, setCommentText] = useState("");
 
+  // Paket kurslar: jadvaldan tashqari dars kuni qo'shish va kunni ko'chirish
+  const { role } = useAuth();
+  const isTeacher = String(role || "").toUpperCase() === "TEACHER";
+  const isPackage = guruh?.course?.billing_type === "PACKAGE";
+  const todayKey = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Tashkent" });
+  const startKey = (guruh?.start_date || "").slice(0, 10);
+  const [addOpen, setAddOpen] = useState(false);
+  const [addDate, setAddDate] = useState("");
+  const [moveDay, setMoveDay] = useState(null); // ko'chiriladigan jadvaldagi kun
+  const [moveTo, setMoveTo] = useState("");
+
   useEffect(() => {
     let off = false;
     api
@@ -181,6 +198,33 @@ export default function JournalTab({ guruh, month, onMonthChange, onOpenDay }) {
       setReload((r) => r + 1);
     } catch (e) {
       showNotice(errText(e, "Darsni bekor qilishda xatolik"), "error");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // Qo'shimcha kun: o'sha kunning dars sahifasi ochiladi (yo'qlama + majburiy izoh shu yerda)
+  const openAddedDay = () => {
+    if (!addDate) return;
+    setAddOpen(false);
+    onOpenDay(dateFromKey(addDate));
+  };
+
+  // Ko'chirish: jadvaldagi kun "X ga ko'chirildi" sababi bilan bekor qilinadi, yangi kun ochiladi
+  const submitMove = async () => {
+    if (!moveTo || !moveDay) return;
+    const [, mm, dd] = moveTo.split("-");
+    setBusy(true);
+    try {
+      await api.post("/finance/lesson-cancels", {
+        group_id: guruh.id,
+        date: moveDay.date,
+        reason: `${dd}.${mm} ga ko'chirildi`,
+      });
+      setMoveDay(null);
+      onOpenDay(dateFromKey(moveTo));
+    } catch (e) {
+      showNotice(errText(e, "Ko'chirishda xatolik"), "error");
     } finally {
       setBusy(false);
     }
@@ -326,6 +370,20 @@ export default function JournalTab({ guruh, month, onMonthChange, onOpenDay }) {
         >
           <ChevronRightIcon style={{ fontSize: 20 }} />
         </button>
+        {isPackage && (
+          <button
+            type="button"
+            onClick={() => {
+              setAddDate(todayKey);
+              setAddOpen(true);
+            }}
+            className="ml-auto inline-flex items-center gap-1 rounded-lg border border-[#1f39a1]/30 px-3 py-1.5 text-xs font-medium text-[#1f39a1] hover:bg-[#f0f4ff]"
+            title="Jadvaldan tashqari kunda bo'lgan dars (paket kurs)"
+          >
+            <AddIcon style={{ fontSize: 16 }} />
+            {isTeacher ? "Bugungi dars (jadvaldan tashqari)" : "Dars kuni qo'shish"}
+          </button>
+        )}
       </div>
 
       {loading ? (
@@ -372,6 +430,14 @@ export default function JournalTab({ guruh, month, onMonthChange, onOpenDay }) {
                             {String(dt.getDate()).padStart(2, "0")}
                           </span>
                         </button>
+                        {day.extra && (
+                          <span
+                            className="block text-[9px] font-semibold text-purple-600"
+                            title={dayTitle(day)}
+                          >
+                            qo'shimcha
+                          </span>
+                        )}
                         {day.status === "cancelled" && (
                           <span className="block text-[9px] font-semibold text-gray-400" title={day.reason}>
                             Bekor
@@ -399,6 +465,20 @@ export default function JournalTab({ guruh, month, onMonthChange, onOpenDay }) {
                             className="mt-0.5 inline-flex text-gray-300 hover:text-red-500 disabled:opacity-40"
                           >
                             <EventBusyIcon style={{ fontSize: 14 }} />
+                          </button>
+                        )}
+                        {isOwner && isPackage && day.status !== "held" && day.status !== "cancelled" && (
+                          <button
+                            type="button"
+                            disabled={busy}
+                            title="Boshqa kunga ko'chirish"
+                            onClick={() => {
+                              setMoveDay(day);
+                              setMoveTo("");
+                            }}
+                            className="mt-0.5 ml-1 inline-flex text-gray-300 hover:text-[#1f39a1] disabled:opacity-40"
+                          >
+                            <EventRepeatIcon style={{ fontSize: 14 }} />
                           </button>
                         )}
                       </th>
@@ -686,6 +766,91 @@ export default function JournalTab({ guruh, month, onMonthChange, onOpenDay }) {
                   {busy ? "Saqlanmoqda..." : "Izoh qo'shish"}
                 </button>
               </div>
+            </div>
+          </div>
+        </>
+      )}
+
+      {/* Qo'shimcha dars kuni */}
+      {addOpen && (
+        <>
+          <div className="fixed inset-0 bg-black/30 z-40" onClick={() => setAddOpen(false)} />
+          <div className="fixed left-1/2 top-1/2 z-50 w-[360px] max-w-[92vw] -translate-x-1/2 -translate-y-1/2 rounded-xl bg-white p-5 shadow-2xl">
+            <h3 className="text-base font-semibold text-gray-800">Dars kuni qo'shish</h3>
+            <p className="mt-1 text-xs text-gray-500">
+              Jadvaldan tashqari kunda bo'lgan dars. Keyingi oynada yo'qlama qilasiz va{" "}
+              <b>izoh yozish majburiy</b> (nega shu kuni dars bo'lgani).
+            </p>
+            <label className="mt-4 block text-sm font-medium text-gray-700">Sana</label>
+            <input
+              type="date"
+              value={addDate}
+              min={isTeacher ? todayKey : startKey || undefined}
+              max={todayKey}
+              disabled={isTeacher}
+              onChange={(e) => setAddDate(e.target.value)}
+              className="mt-1.5 w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-[#1f39a1] focus:outline-none focus:ring-2 focus:ring-[#1f39a1]/20 disabled:bg-gray-50"
+            />
+            {isTeacher && (
+              <p className="mt-1 text-[11px] text-gray-400">Ustoz faqat bugungi kun uchun qo'sha oladi.</p>
+            )}
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setAddOpen(false)}
+                className="rounded-lg px-4 py-2 text-sm text-gray-600 hover:bg-gray-100"
+              >
+                Yopish
+              </button>
+              <button
+                type="button"
+                onClick={openAddedDay}
+                disabled={!addDate}
+                className="rounded-lg bg-[#1f39a1] px-4 py-2 text-sm font-medium text-white hover:bg-[#162d80] disabled:opacity-40"
+              >
+                Davom etish
+              </button>
+            </div>
+          </div>
+        </>
+      )}
+
+      {/* Kunni ko'chirish */}
+      {moveDay && (
+        <>
+          <div className="fixed inset-0 bg-black/30 z-40" onClick={() => !busy && setMoveDay(null)} />
+          <div className="fixed left-1/2 top-1/2 z-50 w-[360px] max-w-[92vw] -translate-x-1/2 -translate-y-1/2 rounded-xl bg-white p-5 shadow-2xl">
+            <h3 className="text-base font-semibold text-gray-800">Darsni boshqa kunga ko'chirish</h3>
+            <p className="mt-1 text-xs text-gray-500">
+              {moveDay.date.split("-").reverse().join(".")} kuni "ko'chirildi" deb belgilanadi, tanlangan kunning
+              dars sahifasi ochiladi (yo'qlama va izoh).
+            </p>
+            <label className="mt-4 block text-sm font-medium text-gray-700">Yangi sana</label>
+            <input
+              type="date"
+              value={moveTo}
+              min={startKey || undefined}
+              max={todayKey}
+              onChange={(e) => setMoveTo(e.target.value)}
+              className="mt-1.5 w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-[#1f39a1] focus:outline-none focus:ring-2 focus:ring-[#1f39a1]/20"
+            />
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setMoveDay(null)}
+                disabled={busy}
+                className="rounded-lg px-4 py-2 text-sm text-gray-600 hover:bg-gray-100"
+              >
+                Yopish
+              </button>
+              <button
+                type="button"
+                onClick={submitMove}
+                disabled={busy || !moveTo || moveTo === moveDay.date}
+                className="rounded-lg bg-[#1f39a1] px-4 py-2 text-sm font-medium text-white hover:bg-[#162d80] disabled:opacity-40"
+              >
+                {busy ? "Saqlanmoqda..." : "Ko'chirish"}
+              </button>
             </div>
           </div>
         </>

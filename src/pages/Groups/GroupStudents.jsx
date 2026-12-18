@@ -38,6 +38,8 @@ export default function GroupStudents({ guruh, onChanged }) {
   const [otherText, setOtherText] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState(null); // { ok, text }
+  const [joinFor, setJoinFor] = useState(null); // talaba: qo'shilgan sanani o'zgartirish
+  const [joinDate, setJoinDate] = useState("");
 
   const loadArchive = () =>
     api
@@ -75,6 +77,21 @@ export default function GroupStudents({ guruh, onChanged }) {
     } catch (e) {
       setMessage({ ok: false, text: errorText(e, "Arxivlab bo'lmadi") });
       setArchiveFor(null);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // Haqiqiy qo'shilgan sana (masalan, talaba tizimga keyinroq kiritilgan bo'lsa)
+  const doJoinDate = async () => {
+    setBusy(true);
+    try {
+      const res = await api.patch(`/groups/${guruh.id}/students/${joinFor.id}/joined`, { date: joinDate });
+      setMessage({ ok: true, text: `${joinFor.full_name}: ${res.data?.message || "saqlandi"}` });
+      setJoinFor(null);
+      onChanged?.();
+    } catch (e) {
+      setMessage({ ok: false, text: errorText(e, "Sanani o'zgartirib bo'lmadi") });
     } finally {
       setBusy(false);
     }
@@ -146,7 +163,22 @@ export default function GroupStudents({ guruh, onChanged }) {
                 {s.full_name}
                 {s.joined_at && (
                   <span className="block sm:inline sm:ml-2 text-[11px] text-gray-400">
-                    {dayLabel(s.joined_at)} dan
+                    {s.transferred_from ? (
+                      <>{dayLabel(s.joined_at)} dan</>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMessage(null);
+                          setJoinFor(s);
+                          setJoinDate(s.joined_at);
+                        }}
+                        className="underline decoration-dotted hover:text-[#1f39a1]"
+                        title="Guruhga haqiqiy qo'shilgan sanani o'zgartirish"
+                      >
+                        {dayLabel(s.joined_at)} dan ✎
+                      </button>
+                    )}
                     {s.transferred_from && (
                       <span className="text-blue-600"> · "{s.transferred_from}" dan o'tkazilgan</span>
                     )}
@@ -219,6 +251,46 @@ export default function GroupStudents({ guruh, onChanged }) {
             </table>
           )}
         </div>
+      )}
+
+      {/* Qo'shilgan sana oynasi */}
+      {joinFor && (
+        <>
+          <div className="fixed inset-0 bg-black/30 z-40" onClick={() => !busy && setJoinFor(null)} />
+          <div className="fixed left-1/2 top-1/2 z-50 w-[380px] max-w-[92vw] -translate-x-1/2 -translate-y-1/2 rounded-xl bg-white p-5 shadow-2xl">
+            <h3 className="text-base font-semibold text-gray-800">Guruhga qo'shilgan sana</h3>
+            <p className="mt-1 text-xs text-gray-500">
+              {joinFor.full_name} guruhga haqiqatda qaysi kundan qatnay boshlagan. Jurnalda shu kundan oldingi
+              kunlar "hali guruhda emas" bo'ladi; oldingi "kelmadi" belgilari o'chiriladi.
+            </p>
+            <input
+              type="date"
+              value={joinDate}
+              min={(guruh.start_date || "").slice(0, 10) || undefined}
+              max={new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Tashkent" })}
+              onChange={(e) => setJoinDate(e.target.value)}
+              className="mt-4 w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-[#1f39a1] focus:outline-none focus:ring-2 focus:ring-[#1f39a1]/20"
+            />
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setJoinFor(null)}
+                disabled={busy}
+                className="rounded-lg px-4 py-2 text-sm text-gray-600 hover:bg-gray-100"
+              >
+                Yopish
+              </button>
+              <button
+                type="button"
+                onClick={doJoinDate}
+                disabled={busy || !joinDate || joinDate === joinFor.joined_at}
+                className="rounded-lg bg-[#1f39a1] px-4 py-2 text-sm font-medium text-white hover:bg-[#162d80] disabled:opacity-40"
+              >
+                {busy ? "Saqlanmoqda..." : "Saqlash"}
+              </button>
+            </div>
+          </div>
+        </>
       )}
 
       {/* O'tkazish oynasi */}
