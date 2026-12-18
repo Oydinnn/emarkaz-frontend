@@ -67,7 +67,7 @@ function dayTitle(day) {
   return "Hali boshlanmagan";
 }
 
-function Cell({ value, excused, cancelled, trial }) {
+function Cell({ value, excused, cancelled, trial, late }) {
   if (cancelled) return <span className="text-gray-300">·</span>;
   if (value === true && trial) {
     return (
@@ -85,8 +85,13 @@ function Cell({ value, excused, cancelled, trial }) {
   }
   if (value === true) {
     return (
-      <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
+      <span className="relative inline-flex h-6 w-6 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
         <CheckIcon style={{ fontSize: 16 }} />
+        {late > 0 && (
+          <span className="absolute -bottom-2 -right-3 min-w-[18px] rounded-full bg-orange-500 px-1 text-[9px] font-bold leading-[14px] text-white">
+            {late}
+          </span>
+        )}
       </span>
     );
   }
@@ -129,6 +134,11 @@ function Stat({ stat }) {
       <div className={`text-sm font-bold ${percentColor(stat.percent)}`}>
         {stat.percent}%
       </div>
+      {stat.late > 0 && (
+        <div className="text-[10px] font-medium text-orange-500" title="Shu oyda kech kelgan kunlar soni">
+          kech: {stat.late}
+        </div>
+      )}
     </div>
   );
 }
@@ -333,6 +343,7 @@ export default function JournalTab({ guruh, month, onMonthChange, onOpenDay }) {
   const cellExcused = !!cellStudent?.excused?.[cellFor?.date];
   const cellPresent = cellStudent?.records?.[cellFor?.date] === true;
   const cellTrial = !!cellStudent?.trial?.[cellFor?.date];
+  const cellLate = cellStudent?.late?.[cellFor?.date] || 0;
   const cellComments = cellStudent?.comments?.[cellFor?.date] ?? [];
 
   return (
@@ -526,6 +537,7 @@ export default function JournalTab({ guruh, month, onMonthChange, onOpenDay }) {
                       const cancelled = day.status === "cancelled";
                       const comments = s.comments?.[day.date] ?? [];
                       const trial = !!s.trial?.[day.date];
+                      const late = s.late?.[day.date] || 0;
                       const canOpen = !cancelled && (value === false || value === true);
                       // Guruhga qo'shilishdan oldingi kun (belgisi yo'q bo'lsa): "hali guruhda emas"
                       if (s.joined_at && day.date < s.joined_at && value === undefined && !cancelled) {
@@ -545,9 +557,10 @@ export default function JournalTab({ guruh, month, onMonthChange, onOpenDay }) {
                               type="button"
                               title={
                                 value === true
-                                  ? trial
-                                    ? "Probniy dars (bepul). Bosing: oddiy darsga qaytarish"
-                                    : "Bosing: probniy dars qilish"
+                                  ? (late ? `${late} daqiqa kech keldi\n` : "") +
+                                    (trial
+                                      ? "Probniy dars (bepul). Bosing: oddiy darsga qaytarish"
+                                      : "Bosing: probniy dars qilish")
                                   : comments.length
                                     ? commentsTitle(comments)
                                     : "Bosing: izoh yozish" + (isOwner ? " / sababli qilish" : "")
@@ -558,7 +571,7 @@ export default function JournalTab({ guruh, month, onMonthChange, onOpenDay }) {
                               }}
                               className="relative rounded-full hover:ring-2 hover:ring-amber-300"
                             >
-                              <Cell value={value} excused={excused} trial={trial} />
+                              <Cell value={value} excused={excused} trial={trial} late={late} />
                               {comments.length > 0 && (
                                 <span className="absolute -top-1 -right-1 h-0 w-0 border-l-[7px] border-t-[7px] border-l-transparent border-t-red-500" />
                               )}
@@ -593,6 +606,9 @@ export default function JournalTab({ guruh, month, onMonthChange, onOpenDay }) {
             </span>
             <span className="inline-flex items-center gap-1.5">
               <Cell value trial /> Probniy (bepul)
+            </span>
+            <span className="inline-flex items-center gap-2.5">
+              <Cell value late={15} /> Kech keldi (daqiqa)
             </span>
             <span className="inline-flex items-center gap-1.5">
               <Cell value={null} /> Ma'lumot yo'q
@@ -636,6 +652,11 @@ export default function JournalTab({ guruh, month, onMonthChange, onOpenDay }) {
                     {cellTrial ? "probniy dars" : "oddiy dars"}
                   </span>
                 </p>
+                {cellLate > 0 && (
+                  <p className="mt-1 inline-block rounded-full bg-orange-100 px-2 py-0.5 text-xs font-semibold text-orange-600">
+                    {cellLate} daqiqa kech kelgan
+                  </p>
+                )}
               </div>
               <button
                 type="button"
