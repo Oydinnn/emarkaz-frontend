@@ -66,8 +66,52 @@ function StatCard({ icon, label, value, bg, color }) {
   );
 }
 
+// Maksimal o'quvchilar: xona sig'imi bilan solishtirib ko'rsatadi
+function MaxStudentField({ forma, setForma, rooms, inputCls, onTouch }) {
+  const room = rooms.find((r) => r.id === forma.room_id);
+  const capacity = room?.capacity || null;
+  const value = Number(forma.max_student) || 0;
+  const over = capacity && value > capacity;
+  return (
+    <div>
+      <label className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">
+        Maksimal o'quvchilar
+      </label>
+      <input
+        type="number"
+        min={1}
+        className={`${inputCls} mt-1`}
+        value={forma.max_student}
+        onChange={(e) => {
+          onTouch();
+          setForma((f) => ({ ...f, max_student: e.target.value === "" ? "" : Number(e.target.value) }));
+        }}
+      />
+      {capacity ? (
+        <p className={`text-xs mt-1 ${over ? "text-amber-600" : "text-gray-400"}`}>
+          "{room.name}" xonasi sig'imi: {capacity} kishi
+          {over && " — limit sig'imdan katta"}
+        </p>
+      ) : (
+        <p className="text-xs mt-1 text-gray-400">Guruhga qo'shish mumkin bo'lgan eng ko'p o'quvchi soni</p>
+      )}
+    </div>
+  );
+}
+
+// Xona tanlanganda: limit qo'lda o'zgartirilmagan bo'lsa, xona sig'imi qo'yiladi
+function pickRoom(setForma, rooms, roomId, touched) {
+  const room = rooms.find((r) => r.id === roomId);
+  setForma((f) => ({
+    ...f,
+    room_id: roomId,
+    ...(!touched && room?.capacity ? { max_student: room.capacity } : {}),
+  }));
+}
+
 function GuruhQoshishModal({ onClose, onSave, options  }) {
   // --- 1. FORM STATE (Backend kutgan formatda) ---
+  const [maxTouched, setMaxTouched] = useState(false);
   const [forma, setForma] = useState({
     name: "",
     description: "",
@@ -190,18 +234,24 @@ function GuruhQoshishModal({ onClose, onSave, options  }) {
             </select>
             <select
               className={inputCls}
-              onChange={(e) =>
-                setForma({ ...forma, room_id: Number(e.target.value) })
-              }
+              onChange={(e) => pickRoom(setForma, options.rooms, Number(e.target.value), maxTouched)}
             >
               <option value="">Xonani tanlang</option>
               {options.rooms.map((r) => (
                 <option key={r.id} value={r.id}>
-                  {r.name}
+                  {r.name}{r.capacity ? ` (${r.capacity} kishi)` : ""}
                 </option>
               ))}
             </select>
           </div>
+
+          <MaxStudentField
+            forma={forma}
+            setForma={setForma}
+            rooms={options.rooms}
+            inputCls={inputCls}
+            onTouch={() => setMaxTouched(true)}
+          />
 
           {/* Haftalik kunlar */}
           <div>
@@ -385,6 +435,7 @@ function GuruhQoshishModal({ onClose, onSave, options  }) {
 function GuruhTahrirlashModal({ guruh, onClose, onSave, options  }) {
   // console.log("Guruh students:", guruh);
   // console.log("Guruh studentGroups:", guruh.studentGroups);
+  const [maxTouched, setMaxTouched] = useState(false);
   const [forma, setForma] = useState({
     name: guruh.name || "",
     description: guruh.description || "",
@@ -502,18 +553,24 @@ function GuruhTahrirlashModal({ guruh, onClose, onSave, options  }) {
             <select
               className={inputCls}
               value={forma.room_id}
-              onChange={(e) =>
-                setForma({ ...forma, room_id: Number(e.target.value) })
-              }
+              onChange={(e) => pickRoom(setForma, options.rooms, Number(e.target.value), maxTouched)}
             >
               <option value="">Xonani tanlang</option>
               {options.rooms.map((r) => (
                 <option key={r.id} value={r.id}>
-                  {r.name}
+                  {r.name}{r.capacity ? ` (${r.capacity} kishi)` : ""}
                 </option>
               ))}
             </select>
           </div>
+
+          <MaxStudentField
+            forma={forma}
+            setForma={setForma}
+            rooms={options.rooms}
+            inputCls={inputCls}
+            onTouch={() => setMaxTouched(true)}
+          />
 
           {/* Dars kunlari */}
           <div>
