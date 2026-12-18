@@ -652,9 +652,11 @@ export default function GroupInner() {
   if (selectedDate) {
     return (
       <GroupLessonDay
+        key={String(selectedDate)}
         date={selectedDate}
         guruh={guruh}
         onBack={() => setSelectedDate(null)}
+        onSelectDate={setSelectedDate}
       />
     );
   }

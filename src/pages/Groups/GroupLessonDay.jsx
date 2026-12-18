@@ -114,7 +114,7 @@ function getLessonWindowStatus(guruh) {
   return "ok";
 }
 
-export default function GroupLessonDay({ date, guruh, onBack }) {
+export default function GroupLessonDay({ date, guruh, onBack, onSelectDate }) {
   const { role } = useAuth();
   const isTeacher = String(role || "").toUpperCase() === "TEACHER";
 
@@ -458,9 +458,12 @@ export default function GroupLessonDay({ date, guruh, onBack }) {
               const isSelected =
                 md.getDate() === d.getDate() && md.getMonth() === d.getMonth();
               return (
-                <div
+                <button
+                  type="button"
                   key={idx}
-                  className={`flex flex-col items-center justify-center min-w-[56px] h-14 rounded-lg transition-colors ${isSelected ? "bg-[#10b981] text-white shadow-md" : "bg-gray-100 text-gray-500 hover:bg-gray-200"}`}
+                  onClick={() => !isSelected && onSelectDate?.(md)}
+                  title={`${md.getDate()} ${OY_NOMLARI[md.getMonth()]} darsini ochish`}
+                  className={`flex flex-col items-center justify-center min-w-[56px] h-14 rounded-lg transition-colors ${isSelected ? "bg-[#10b981] text-white shadow-md cursor-default" : "bg-gray-100 text-gray-500 hover:bg-gray-200 cursor-pointer"}`}
                 >
                   <span
                     className={`text-[10px] uppercase font-semibold ${isSelected ? "text-white" : "text-gray-400"}`}
@@ -470,7 +473,7 @@ export default function GroupLessonDay({ date, guruh, onBack }) {
                   <span className="text-sm font-bold leading-tight mt-0.5">
                     {String(md.getDate()).padStart(2, "0")}
                   </span>
-                </div>
+                </button>
               );
             })}
           </div>
@@ -501,7 +504,7 @@ export default function GroupLessonDay({ date, guruh, onBack }) {
             </div>
             <div>
               <p className="text-sm font-bold text-gray-800">
-                {guruh.teachers?.[0]?.full_name || "O'qituvchi nomi"}
+                {guruh.teachers?.[0]?.full_name || "—"}
               </p>
               <p className="text-xs text-[#10b981] font-medium mt-0.5">
                 Teacher
@@ -530,13 +533,13 @@ export default function GroupLessonDay({ date, guruh, onBack }) {
                 Filial
               </p>
               <p className="text-xs font-bold text-gray-700 leading-tight">
-                {guruh.branch || "Chilonzor"}
+                {guruh.branch || "—"}
               </p>
             </div>
             <div>
               <p className="text-[10px] text-gray-400 mb-1 font-medium">Xona</p>
               <p className="text-xs font-bold text-gray-700 leading-tight">
-                {guruh.room || "F2 Autodesk // 18"}
+                {guruh.room || "—"}
               </p>
             </div>
           </div>
@@ -544,7 +547,7 @@ export default function GroupLessonDay({ date, guruh, onBack }) {
 
         {/* Group Info */}
         <h2 className="text-lg font-extrabold text-gray-800 mb-8">
-          {guruh.name || "Bootcamp Full Stack N26"} {formattedDateDot}
+          {guruh.name || ""} {formattedDateDot}
         </h2>
 
         <div className="mb-4">

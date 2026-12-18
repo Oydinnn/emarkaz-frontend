@@ -293,9 +293,11 @@ export default function GroupLessons({ guruh }) {
   if (openDay) {
     return (
       <GroupLessonDay
+        key={String(openDay)}
         date={openDay}
         guruh={guruh}
         onBack={() => setOpenDay(null)}
+        onSelectDate={setOpenDay}
       />
     );
   }
