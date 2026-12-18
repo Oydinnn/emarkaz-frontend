@@ -242,6 +242,23 @@ export default function Staff() {
     }
   }
 
+  // Filialning asosiy admini (faqat SUPERADMIN): Oyliklar, Hisobot, Sababli va boshqa egalik huquqlari.
+  // Filialda bitta asosiy admin bo'ladi: yangisi belgilansa, eskisidan olinadi.
+  async function toggleOwner(a) {
+    const next = !a.is_branch_owner;
+    const name = `${a.first_name} ${a.last_name}`;
+    const text = next
+      ? `${name} "${branchName(a.branch_id)}" filialining asosiy admini qilinsinmi?\n\nU Oyliklar, Hisobot, Sababli belgilash va boshqa adminlarni boshqarish huquqini oladi. Filialda avval asosiy admin bo'lsa, undan olinadi.`
+      : `${name} asosiy adminlikdan olinsinmi?`;
+    if (!window.confirm(text)) return;
+    try {
+      await api.patch(`/users/admin/${a.id}/branch-owner`, { value: next });
+      await getAdmins();
+    } catch (error) {
+      showError(error);
+    }
+  }
+
   const inputCls =
     "w-full border border-gray-300 p-2.5 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#1f39a1]";
   const usernameInvalid =
@@ -341,6 +358,19 @@ export default function Staff() {
                         }`}
                       >
                         {active ? "Nofaol qilish" : "Faollashtirish"}
+                      </button>
+                    )}
+                    {isSuperAdmin && a.branch_id && (active || a.is_branch_owner) && (
+                      <button
+                        onClick={() => toggleOwner(a)}
+                        className={`text-xs px-2.5 py-1 rounded-lg border transition whitespace-nowrap ${
+                          a.is_branch_owner
+                            ? "border-gray-200 text-gray-500 hover:bg-gray-50"
+                            : "border-[#1f39a1]/30 text-[#1f39a1] hover:bg-[#f0f4ff]"
+                        }`}
+                        title="Filialning asosiy admini: Oyliklar, Hisobot, Sababli"
+                      >
+                        {a.is_branch_owner ? "Asosiylikni olish" : "Asosiy qilish"}
                       </button>
                     )}
                   </div>
