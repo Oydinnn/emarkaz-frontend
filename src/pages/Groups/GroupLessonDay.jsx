@@ -115,8 +115,9 @@ function getLessonWindowStatus(guruh) {
 }
 
 export default function GroupLessonDay({ date, guruh, onBack, onSelectDate }) {
-  const { role } = useAuth();
+  const { role, user } = useAuth();
   const isTeacher = String(role || "").toUpperCase() === "TEACHER";
+  const [photoFailed, setPhotoFailed] = useState(false);
 
   const [activeTab, setActiveTab] = useState("Teacher");
   const [themeMode, setThemeMode] = useState(null); // null | "plan" | "other"
@@ -393,6 +394,17 @@ export default function GroupLessonDay({ date, guruh, onBack, onSelectDate }) {
   // Admin/SuperAdmin: kelajakdan boshqa istalgan kunni tahrirlay oladi.
   // Teacher: faqat bugun va faqat dars vaqti ichida.
   // Jadvaldan tashqari kun: faqat paket kurslarda (izoh bilan). Ustoz — faqat bugun, istalgan vaqtda.
+  // Kartada ko'rsatiladigan ustoz: ustoz panelida — tizimga kirgan ustozning o'zi
+  const groupTeachers = guruh.teachers || [];
+  const cardTeacher =
+    (isTeacher && groupTeachers.find((t) => user?.id && t.id === user.id)) || groupTeachers[0] || null;
+  const photoUrl = (photo) => {
+    if (!photo) return null;
+    if (photo.startsWith("http")) return photo;
+    const base = import.meta.env.VITE_API_URL?.replace("/api/v1", "") || "http://localhost:3000";
+    return photo.startsWith("/") ? `${base}${photo}` : `${base}/uploads/${photo}`;
+  };
+  const cardPhoto = photoUrl(cardTeacher?.photo);
   const isPackage = guruh.course?.billing_type === "PACKAGE";
   // Oylik kursda qo'shimcha (bepul) darsga ruxsat bo'lsa, jadvaldan tashqari kun ham ochiladi
   const freeExtra = !isPackage && !!guruh.course?.allow_extra_lessons;
@@ -541,12 +553,21 @@ export default function GroupLessonDay({ date, guruh, onBack, onSelectDate }) {
         <div className="bg-[#f8fafc] rounded-xl p-5 mb-8 border border-gray-100 w-full sm:w-2/3 md:w-1/2 lg:w-1/3">
           <h4 className="text-sm font-bold text-gray-800 mb-4">Ma'lumot</h4>
           <div className="flex items-center gap-3 mb-6">
-            <div className="w-12 h-12 rounded-full bg-gray-200 flex items-center justify-center text-gray-400 text-xl shadow-sm">
-              <PersonIcon />
-            </div>
+            {cardPhoto && !photoFailed ? (
+              <img
+                src={cardPhoto}
+                alt={cardTeacher?.full_name || ""}
+                onError={() => setPhotoFailed(true)}
+                className="w-12 h-12 rounded-full object-cover border border-[#1f39a1]/20 shadow-sm"
+              />
+            ) : (
+              <div className="w-12 h-12 rounded-full bg-[#eef2ff] flex items-center justify-center text-[#1f39a1] text-lg font-bold shadow-sm">
+                {cardTeacher?.full_name?.charAt(0)?.toUpperCase() || <PersonIcon />}
+              </div>
+            )}
             <div>
               <p className="text-sm font-bold text-gray-800">
-                {guruh.teachers?.[0]?.full_name || "—"}
+                {cardTeacher?.full_name || "—"}
               </p>
               <p className="text-xs text-[#10b981] font-medium mt-0.5">
                 Teacher
