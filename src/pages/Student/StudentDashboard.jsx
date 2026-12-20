@@ -5,6 +5,8 @@ import api from "../../services/axios";
 import { Link, useNavigate } from "react-router-dom";
 import { dateText, dayLabel, timeText } from "./scheduleUtils";
 import { BADGES, fmtBonus, useBonus } from "./bonusUtils";
+import TopFive from "../Rating/TopFive";
+import WinnerBadges from "../Rating/WinnerBadges";
 
 // MUI Icons
 import LayersIcon from "@mui/icons-material/Layers";
@@ -58,8 +60,18 @@ function BonusCard() {
           ) : (
             <p className="text-xs text-white/80">5 ta dars ketma-ket kelsangiz — 🥉 nishon</p>
           )}
+          {data.place && (
+            <p className="text-xs text-white/90 mt-0.5">
+              🏆 Guruhingizda {data.place.rank}-o'rin ({data.place.total} ta talaba)
+            </p>
+          )}
         </div>
       </div>
+      {data.badges?.length > 0 && (
+        <div className="mt-2">
+          <WinnerBadges badges={data.badges} light />
+        </div>
+      )}
       <div className="mt-3">
         <div className="h-2 rounded-full bg-white/30 overflow-hidden">
           <div className="h-full rounded-full bg-white" style={{ width: `${pct}%` }} />
@@ -149,6 +161,9 @@ export default function StudentDashboard() {
 
         {/* Bonus so'm */}
         <BonusCard />
+
+        {/* Oyning top-5 talabasi */}
+        <TopFive ratingLink="/student/rating" highlightId={user?.id} />
 
         {/* Statistika kartochkalari */}
         <div className="flex flex-wrap gap-3 sm:gap-4 mb-6">

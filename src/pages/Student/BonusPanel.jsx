@@ -3,6 +3,7 @@
 import { useState } from "react";
 import api from "../../services/axios";
 import { BADGES, KIND_LABEL, bonusDate, fmtBonus, useBonus } from "./bonusUtils";
+import WinnerBadges from "../Rating/WinnerBadges";
 
 export function BonusHistory({ history }) {
   if (!history?.length) {
@@ -78,6 +79,12 @@ export default function BonusPanel({ url, studentId, showAdmin = false }) {
           )}
         </div>
       </div>
+
+      {data.badges?.length > 0 && (
+        <div className="mt-2">
+          <WinnerBadges badges={data.badges} max={6} />
+        </div>
+      )}
 
       {showAdmin && (
         <div className="mt-3 flex flex-wrap items-center gap-2">

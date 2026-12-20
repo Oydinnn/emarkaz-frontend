@@ -1,3 +1,4 @@
+import TopFive from "../Rating/TopFive";
 import { useState, useEffect } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { useLanguage } from "../../contexts/LanguageContext";
@@ -263,6 +264,9 @@ export default function TeacherGroups() {
             {t("teacher_groups_title") || "Mening guruhlarim"}
           </h1>
         </div>
+
+        {/* Oyning top-5 talabasi */}
+        <TopFive ratingLink="/teacher/rating" />
 
         {/* ── Tablar ── */}
         <div className="flex gap-1 border-b border-gray-200 dark:border-slate-800 mb-6">

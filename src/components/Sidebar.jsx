@@ -21,6 +21,7 @@ import PaymentsIcon from "@mui/icons-material/Payments";
 import AccountBalanceWalletIcon from "@mui/icons-material/AccountBalanceWallet";
 import AssessmentIcon from "@mui/icons-material/Assessment";
 import StorefrontIcon from "@mui/icons-material/Storefront";
+import LeaderboardIcon from "@mui/icons-material/Leaderboard";
 import { useAuth } from "../contexts/AuthContext";
 import api from "../services/axios";
 
@@ -89,6 +90,7 @@ export default function Sidebar() {
       path: "/payments",
     },
     { id: "shop", name: "Do'kon", icon: StorefrontIcon, path: "/shop", badge: shopPending },
+    { id: "rating", name: "Reyting", icon: LeaderboardIcon, path: "/rating" },
     ...(isOwner
       ? [
           { id: "payroll", name: "Oyliklar", icon: AccountBalanceWalletIcon, path: "/payroll" },
