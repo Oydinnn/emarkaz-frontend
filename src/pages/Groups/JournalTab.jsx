@@ -9,6 +9,8 @@ import CloseIcon from "@mui/icons-material/Close";
 import EventBusyIcon from "@mui/icons-material/EventBusy";
 import EventRepeatIcon from "@mui/icons-material/EventRepeat";
 import AddIcon from "@mui/icons-material/Add";
+import { BonusMini } from "./GroupBonus";
+import { useGroupBonus } from "./groupBonusUtils";
 import { useAuth } from "../../contexts/AuthContext";
 import api from "../../services/axios";
 
@@ -149,6 +151,7 @@ function Stat({ stat }) {
 }
 
 export default function JournalTab({ guruh, month, onMonthChange, onOpenDay }) {
+  const { bonus } = useGroupBonus(guruh?.id);
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -537,6 +540,11 @@ export default function JournalTab({ guruh, month, onMonthChange, onOpenDay }) {
                       }`}
                     >
                       {s.full_name}
+                      {!s.archived && bonus[s.id] && (
+                        <span className="block">
+                          <BonusMini info={bonus[s.id]} />
+                        </span>
+                      )}
                       {s.archived && (
                         <span
                           className="ml-1.5 text-[10px] font-medium px-1.5 py-0.5 rounded bg-gray-100 text-gray-500"

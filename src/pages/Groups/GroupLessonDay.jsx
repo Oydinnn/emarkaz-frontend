@@ -8,6 +8,8 @@ import Snackbar from "@mui/material/Snackbar";
 import api from "../../services/axios";
 import { useAuth } from "../../contexts/AuthContext";
 import { timeForDay, weekDayOf } from "./dayTimes";
+import { BonusMini, TeacherBonusButton } from "./GroupBonus";
+import { useGroupBonus } from "./groupBonusUtils";
 
 // Hafta kunlari va oylar (GroupInner.jsx bilan bir xil)
 const OY_NOMLARI = [
@@ -118,6 +120,7 @@ export default function GroupLessonDay({ date, guruh, onBack, onSelectDate }) {
   const { role, user } = useAuth();
   const isTeacher = String(role || "").toUpperCase() === "TEACHER";
   const [photoFailed, setPhotoFailed] = useState(false);
+  const { bonus, teacherMax, reloadBonus } = useGroupBonus(guruh?.id);
 
   const [activeTab, setActiveTab] = useState("Teacher");
   const [themeMode, setThemeMode] = useState(null); // null | "plan" | "other"
@@ -286,6 +289,7 @@ export default function GroupLessonDay({ date, guruh, onBack, onSelectDate }) {
       );
       const data = res.data?.data ?? res.data;
       setTgStatus(res.data?.telegram ?? null);
+      reloadBonus(); // yo'qlama o'zgardi — bonus va ketma-ketlik yangilanadi
       if (data) {
         setLesson(data);
         // refresh attendance from server to ensure we have the same representation
@@ -757,6 +761,19 @@ export default function GroupLessonDay({ date, guruh, onBack, onSelectDate }) {
                       </div>
                       <div className="flex-1 text-sm font-semibold text-gray-800">
                         {s.full_name}
+                        <div className="mt-0.5 flex items-center gap-2">
+                          <BonusMini info={bonus[s.id]} />
+                          {isTeacher && bonus[s.id] && (
+                            <TeacherBonusButton
+                              groupId={guruh.id}
+                              studentId={s.id}
+                              studentName={s.full_name}
+                              info={bonus[s.id]}
+                              max={teacherMax}
+                              onDone={reloadBonus}
+                            />
+                          )}
+                        </div>
                       </div>
                       <div className="w-24 text-sm font-semibold text-gray-600 text-center">
                         {lessonStart}
