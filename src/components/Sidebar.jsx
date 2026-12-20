@@ -20,6 +20,7 @@ import BusinessIcon from "@mui/icons-material/Business";
 import PaymentsIcon from "@mui/icons-material/Payments";
 import AccountBalanceWalletIcon from "@mui/icons-material/AccountBalanceWallet";
 import AssessmentIcon from "@mui/icons-material/Assessment";
+import StorefrontIcon from "@mui/icons-material/Storefront";
 import { useAuth } from "../contexts/AuthContext";
 import api from "../services/axios";
 
@@ -43,6 +44,25 @@ export default function Sidebar() {
       off = true;
     };
   }, []);
+
+  // Do'kon: kutilayotgan buyurtmalar soni (har daqiqada yangilanadi)
+  const [shopPending, setShopPending] = useState(0);
+  useEffect(() => {
+    let off = false;
+    const load = () =>
+      api
+        .get("/shop/admin/pending-count")
+        .then((r) => !off && setShopPending(r.data?.pending || 0))
+        .catch(() => {});
+    load();
+    const id = setInterval(load, 60000);
+    window.addEventListener("shop:changed", load); // Do'kon sahifasida berildi/bekor qilinganda
+    return () => {
+      off = true;
+      clearInterval(id);
+      window.removeEventListener("shop:changed", load);
+    };
+  }, [location.pathname]);
 
   const dropdownRef = useRef(null);
   const prevSettingsActive = useRef(false);
@@ -68,6 +88,7 @@ export default function Sidebar() {
       icon: PaymentsIcon,
       path: "/payments",
     },
+    { id: "shop", name: "Do'kon", icon: StorefrontIcon, path: "/shop", badge: shopPending },
     ...(isOwner
       ? [
           { id: "payroll", name: "Oyliklar", icon: AccountBalanceWalletIcon, path: "/payroll" },
@@ -193,8 +214,18 @@ export default function Sidebar() {
                          : "text-[#4a5568] dark:text-gray-300 hover:bg-[#f0f4ff] dark:hover:bg-slate-800 hover:text-[#1f39a1] dark:hover:text-blue-400"
                      }`}
                     >
-                      <Icon className="w-5 h-5" />
+                      <span className="relative inline-flex">
+                        <Icon className="w-5 h-5" />
+                        {isCollapsed && item.badge > 0 && (
+                          <span className="absolute -top-1 -right-1 h-2 w-2 rounded-full bg-red-500" />
+                        )}
+                      </span>
                       {!isCollapsed && <span>{item.name}</span>}
+                      {!isCollapsed && item.badge > 0 && (
+                        <span className="ml-auto rounded-full bg-red-500 px-1.5 text-[11px] font-bold leading-5 text-white">
+                          {item.badge}
+                        </span>
+                      )}
                     </NavLink>
                   </li>
                 );

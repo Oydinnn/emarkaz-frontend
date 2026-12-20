@@ -15,7 +15,8 @@ export const KIND_LABEL = {
   STREAK: "Ketma-ketlik",
   MONTH_PERFECT: "Oy bonusi",
   MONTH_PUNCTUAL: "Oy bonusi",
-  MANUAL: "Admin",
+  MANUAL: "Qo'lda",
+  PURCHASE: "Do'kon",
 };
 
 export const bonusDate = (iso) => {
