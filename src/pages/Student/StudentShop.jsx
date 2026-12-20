@@ -89,8 +89,8 @@ export default function StudentShop() {
                 const need = i.price - balance;
                 return (
                   <div key={i.id} className="flex flex-col rounded-xl border border-gray-100 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 shadow-sm">
-                    <div className="h-32 sm:h-40 overflow-hidden rounded-lg bg-gray-100 dark:bg-slate-800 flex items-center justify-center text-5xl">
-                      {i.photo ? <img src={shopPhotoUrl(i.photo)} alt={i.name} className="h-full w-full object-cover" /> : "🎁"}
+                    <div className="aspect-square w-full overflow-hidden rounded-lg bg-gray-50 dark:bg-slate-800 flex items-center justify-center text-5xl">
+                      {i.photo ? <img src={shopPhotoUrl(i.photo)} alt={i.name} className="h-full w-full object-contain" /> : "🎁"}
                     </div>
                     <p className="mt-2 text-sm font-semibold text-gray-800 dark:text-white">{i.name}</p>
                     {i.description && <p className="text-xs text-gray-500 line-clamp-2">{i.description}</p>}
@@ -176,8 +176,8 @@ export default function StudentShop() {
       {buy && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => !busy && setBuy(null)}>
           <div className="w-full max-w-sm rounded-xl bg-white dark:bg-slate-900 p-5 shadow-xl text-center" onClick={(e) => e.stopPropagation()}>
-            <div className="mx-auto h-24 w-24 overflow-hidden rounded-lg bg-gray-100 flex items-center justify-center text-4xl">
-              {buy.photo ? <img src={shopPhotoUrl(buy.photo)} alt="" className="h-full w-full object-cover" /> : "🎁"}
+            <div className="mx-auto h-40 w-40 overflow-hidden rounded-lg bg-gray-50 flex items-center justify-center text-4xl">
+              {buy.photo ? <img src={shopPhotoUrl(buy.photo)} alt="" className="h-full w-full object-contain" /> : "🎁"}
             </div>
             <p className="mt-3 text-base font-semibold text-gray-800 dark:text-white">{buy.name}</p>
             <p className="text-sm text-gray-500">

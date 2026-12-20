@@ -43,8 +43,8 @@ function ItemModal({ initial, onClose, onSaved }) {
         </h3>
         <div className="mt-4 space-y-3">
           <div className="flex items-center gap-3">
-            <div className="h-20 w-20 shrink-0 overflow-hidden rounded-lg bg-gray-100 dark:bg-slate-800 flex items-center justify-center text-2xl">
-              {preview ? <img src={preview} alt="" className="h-full w-full object-cover" /> : "🎁"}
+            <div className="h-24 w-24 shrink-0 overflow-hidden rounded-lg bg-gray-50 dark:bg-slate-800 flex items-center justify-center text-2xl">
+              {preview ? <img src={preview} alt="" className="h-full w-full object-contain" /> : "🎁"}
             </div>
             <label className="cursor-pointer rounded-lg border border-gray-200 px-3 py-2 text-xs text-gray-600 hover:bg-gray-50">
               Rasm tanlash
@@ -164,8 +164,8 @@ function Orders() {
             const st = ORDER_STATUS[o.status];
             return (
               <div key={o.id} className="flex flex-wrap items-center gap-3 p-3">
-                <div className="h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-gray-100 flex items-center justify-center">
-                  {o.item.photo ? <img src={shopPhotoUrl(o.item.photo)} alt="" className="h-full w-full object-cover" /> : "🎁"}
+                <div className="h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-gray-50 flex items-center justify-center">
+                  {o.item.photo ? <img src={shopPhotoUrl(o.item.photo)} alt="" className="h-full w-full object-contain" /> : "🎁"}
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-semibold text-gray-800 dark:text-white">{o.student.full_name}</p>
@@ -250,8 +250,8 @@ function Items() {
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {rows.map((i) => (
             <div key={i.id} className={`rounded-xl border bg-white dark:bg-slate-900 p-3 ${i.is_active ? "border-gray-100" : "border-dashed border-gray-300 opacity-60"}`}>
-              <div className="h-32 overflow-hidden rounded-lg bg-gray-100 flex items-center justify-center text-4xl">
-                {i.photo ? <img src={shopPhotoUrl(i.photo)} alt="" className="h-full w-full object-cover" /> : "🎁"}
+              <div className="aspect-square w-full overflow-hidden rounded-lg bg-gray-50 flex items-center justify-center text-4xl">
+                {i.photo ? <img src={shopPhotoUrl(i.photo)} alt="" className="h-full w-full object-contain" /> : "🎁"}
               </div>
               <p className="mt-2 text-sm font-semibold text-gray-800 dark:text-white">{i.name}</p>
               <p className="text-sm font-bold text-amber-600">💰 {fmtNum(i.price)}</p>
