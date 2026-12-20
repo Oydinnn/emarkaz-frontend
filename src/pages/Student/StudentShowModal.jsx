@@ -4,6 +4,7 @@ import api from "../../services/axios";
 import { hasDayTimes, scheduleRangeText } from "../Groups/dayTimes";
 import StudentBalance from "./StudentBalance";
 import StudentTelegram from "./StudentTelegram";
+import BonusPanel from "./BonusPanel";
 
 function getPhotoUrl(photo) {
   if (!photo) return null;
@@ -470,6 +471,18 @@ export default function StudentShowModal({ student, onClose, onEdit, self = fals
               <SectionTitle>Moliya</SectionTitle>
               <StudentBalance
                 url={self ? "/finance/my/balance" : `/finance/students/${student.id}/balance`}
+                showAdmin={!self}
+              />
+            </div>
+          )}
+
+          {/* Bonus so'm */}
+          {student?.id && (
+            <div>
+              <SectionTitle>Bonus so'm</SectionTitle>
+              <BonusPanel
+                url={self ? "/bonus/my" : `/bonus/students/${student.id}`}
+                studentId={student.id}
                 showAdmin={!self}
               />
             </div>

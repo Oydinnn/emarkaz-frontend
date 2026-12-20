@@ -4,6 +4,7 @@ import { useLanguage } from "../../contexts/LanguageContext";
 import api from "../../services/axios";
 import { Link, useNavigate } from "react-router-dom";
 import { dateText, dayLabel, timeText } from "./scheduleUtils";
+import { BADGES, fmtBonus, useBonus } from "./bonusUtils";
 
 // MUI Icons
 import LayersIcon from "@mui/icons-material/Layers";
@@ -25,6 +26,49 @@ function StatCard({ icon, label, value, bg, color }) {
         </div>
       </div>
     </div>
+  );
+}
+
+// Bonus so'm kartasi: balans, ketma-ketlik va keyingi nishongacha qancha qolgani
+function BonusCard() {
+  const { data } = useBonus("/bonus/my");
+  if (!data) return null;
+  const st = data.streak || {};
+  const badge = st.badge ? BADGES[st.badge] : null;
+  const next = st.next || 5;
+  const prevMark = [0, 5, 10, 20].filter((n) => n <= (st.current || 0)).pop() ?? 0;
+  const base = next > 20 ? next - 20 : prevMark;
+  const pct = Math.max(4, Math.min(100, Math.round((((st.current || 0) - base) / (next - base)) * 100)));
+  return (
+    <Link
+      to="/student/shop"
+      className="block mb-6 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-white p-4 sm:p-5 shadow-md hover:shadow-lg transition-all"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="text-xs uppercase tracking-wide text-white/80">Bonus so'm</p>
+          <p className="text-2xl sm:text-3xl font-bold mt-0.5">💰 {fmtBonus(data.balance)}</p>
+        </div>
+        <div className="text-right">
+          <p className="text-lg font-bold">🔥 {st.current || 0} dars ketma-ket</p>
+          {badge ? (
+            <p className="text-xs text-white/90">
+              {badge.icon} {badge.label} nishon
+            </p>
+          ) : (
+            <p className="text-xs text-white/80">5 ta dars ketma-ket kelsangiz — 🥉 nishon</p>
+          )}
+        </div>
+      </div>
+      <div className="mt-3">
+        <div className="h-2 rounded-full bg-white/30 overflow-hidden">
+          <div className="h-full rounded-full bg-white" style={{ width: `${pct}%` }} />
+        </div>
+        <p className="text-[11px] text-white/85 mt-1">
+          Keyingi bonusgacha: {Math.max(0, next - (st.current || 0))} ta dars · Do'kon va tarix →
+        </p>
+      </div>
+    </Link>
   );
 }
 
@@ -102,6 +146,9 @@ export default function StudentDashboard() {
             </p>
           </Link>
         )}
+
+        {/* Bonus so'm */}
+        <BonusCard />
 
         {/* Statistika kartochkalari */}
         <div className="flex flex-wrap gap-3 sm:gap-4 mb-6">
