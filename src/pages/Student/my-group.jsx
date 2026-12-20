@@ -3,6 +3,7 @@ import { useParams, useNavigate, useLocation } from "react-router-dom";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import KeyboardArrowDownIcon from "@mui/icons-material/KeyboardArrowDown";
 import api from "../../services/axios";
+import StudentExams from "./StudentExams";
 import StudentLessonPlan from "./StudentLessonPlan";
 
 // ──────────────────────────────────────────────────────────
@@ -181,6 +182,7 @@ export default function StudentMyGroup() {
           {[
             { key: "lessons", label: "Darslar" },
             { key: "plan", label: "Dars rejasi" },
+            { key: "exams", label: "Imtihonlar" },
           ].map((t) => (
             <button
               key={t.key}
@@ -197,6 +199,7 @@ export default function StudentMyGroup() {
         </div>
 
         {tab === "plan" && <StudentLessonPlan groupId={id} />}
+        {tab === "exams" && <StudentExams groupId={id} />}
 
         {tab === "lessons" && (
           <>

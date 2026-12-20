@@ -17,6 +17,7 @@ export const KIND_LABEL = {
   MONTH_PUNCTUAL: "Oy bonusi",
   MANUAL: "Qo'lda",
   PURCHASE: "Do'kon",
+  EXAM: "Imtihon",
 };
 
 export const bonusDate = (iso) => {
