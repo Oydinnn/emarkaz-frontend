@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import api from "../../services/axios";
 import { useAuth } from "../../contexts/AuthContext";
 import TransferModal from "./TransferModal";
+import StudentContact from "./StudentContact";
 
 const REASONS = [
   "Probniydan keyin kelmadi",
@@ -160,7 +161,7 @@ export default function GroupStudents({ guruh, onChanged }) {
             >
               <span className="text-sm text-[#4a5568] min-w-0">
                 <span className="text-gray-400 mr-2">{i + 1}.</span>
-                {s.full_name}
+                <StudentContact student={s} />
                 {s.joined_at && (
                   <span className="block sm:inline sm:ml-2 text-[11px] text-gray-400">
                     {s.transferred_from ? (

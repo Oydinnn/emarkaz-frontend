@@ -10,6 +10,7 @@ import { useAuth } from "../../contexts/AuthContext";
 import { timeForDay, weekDayOf } from "./dayTimes";
 import { BonusMini, TeacherBonusButton } from "./GroupBonus";
 import { useGroupBonus } from "./groupBonusUtils";
+import StudentContact from "./StudentContact";
 
 // Hafta kunlari va oylar (GroupInner.jsx bilan bir xil)
 const OY_NOMLARI = [
@@ -760,7 +761,7 @@ export default function GroupLessonDay({ date, guruh, onBack, onSelectDate }) {
                         {idx + 1}
                       </div>
                       <div className="flex-1 text-sm font-semibold text-gray-800">
-                        {s.full_name}
+                        <StudentContact student={s} absent={!!lesson && !s.attended} />
                         <div className="mt-0.5 flex items-center gap-2">
                           <BonusMini info={bonus[s.id]} />
                           {isTeacher && bonus[s.id] && (
