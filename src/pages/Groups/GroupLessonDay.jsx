@@ -8,7 +8,7 @@ import Snackbar from "@mui/material/Snackbar";
 import api from "../../services/axios";
 import { useAuth } from "../../contexts/AuthContext";
 import { timeForDay, weekDayOf } from "./dayTimes";
-import { BonusMini, TeacherBonusButton } from "./GroupBonus";
+import { BonusMini, TeacherBonusButton, TeacherPenaltyButton } from "./GroupBonus";
 import { useGroupBonus } from "./groupBonusUtils";
 import StudentContact from "./StudentContact";
 
@@ -766,6 +766,16 @@ export default function GroupLessonDay({ date, guruh, onBack, onSelectDate }) {
                           <BonusMini info={bonus[s.id]} />
                           {isTeacher && bonus[s.id] && (
                             <TeacherBonusButton
+                              groupId={guruh.id}
+                              studentId={s.id}
+                              studentName={s.full_name}
+                              info={bonus[s.id]}
+                              max={teacherMax}
+                              onDone={reloadBonus}
+                            />
+                          )}
+                          {isTeacher && bonus[s.id] && (
+                            <TeacherPenaltyButton
                               groupId={guruh.id}
                               studentId={s.id}
                               studentName={s.full_name}
