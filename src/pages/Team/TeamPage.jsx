@@ -107,6 +107,65 @@ function ThanksModal({ teacher, onClose, onDone }) {
   );
 }
 
+function BonusModal({ teacher, onClose, onDone }) {
+  const [amount, setAmount] = useState("");
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState(null);
+  const QUICK = [500, 1000, 2000, 5000];
+
+  const send = async () => {
+    const n = parseInt(amount, 10);
+    if (!(n > 0)) return setErr("Summani kiriting");
+    if (note.trim().length < 3) return setErr("Izoh yozing (kamida 3 ta belgi)");
+    setBusy(true);
+    setErr(null);
+    try {
+      const r = await api.post("/team/bonus", { teacher_id: teacher.id, amount: n, note: note.trim() });
+      onDone(r.data?.message || "Bonus berildi");
+    } catch (e) {
+      setErr(errText(e));
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-[100] bg-black/40 flex items-center justify-center p-4" onClick={onClose}>
+      <div className="w-full max-w-md rounded-2xl bg-white dark:bg-slate-800 p-5 shadow-xl" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center gap-3 mb-4">
+          <Avatar photo={teacher.photo} name={teacher.full_name} size="w-10 h-10" text="text-base" />
+          <div>
+            <div className="text-xs text-gray-500">Bonus so'm berish</div>
+            <div className="font-semibold text-gray-800 dark:text-white">{teacher.full_name}</div>
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-2 mb-2">
+          {QUICK.map((q) => (
+            <button key={q} type="button" onClick={() => setAmount(String(q))}
+              className={`rounded-lg border px-3 py-1.5 text-sm ${String(q) === amount ? "border-[#1f39a1] bg-blue-50 text-[#1f39a1]" : "border-gray-200 text-gray-600 hover:border-[#1f39a1]"}`}>
+              +{q.toLocaleString("ru-RU").replace(/,/g, " ")}
+            </button>
+          ))}
+        </div>
+        <input type="number" min="1" max="100000" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="Summa"
+          className="w-full rounded-lg border border-gray-200 dark:border-slate-600 bg-white dark:bg-slate-900 text-sm p-2.5 mb-2 text-gray-800 dark:text-white outline-none focus:border-[#1f39a1]" />
+        <input value={note} onChange={(e) => setNote(e.target.value.slice(0, 200))} placeholder="Nima uchun? Masalan: ochiq dars o'tkazgani uchun"
+          className="w-full rounded-lg border border-gray-200 dark:border-slate-600 bg-white dark:bg-slate-900 text-sm p-2.5 text-gray-800 dark:text-white outline-none focus:border-[#1f39a1]" />
+        {err && <p className="text-sm text-red-600 mt-2">{err}</p>}
+        <div className="flex justify-end gap-2 mt-4">
+          <button type="button" onClick={onClose} className="px-4 py-2 rounded-lg text-sm text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-700">
+            Bekor
+          </button>
+          <button type="button" disabled={busy} onClick={send}
+            className="px-4 py-2 rounded-lg text-sm font-medium bg-[#1f39a1] text-white hover:bg-[#182e85] disabled:opacity-60">
+            ✍️ Berish
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function TeamPage() {
   const { role } = useAuth();
   const isAdmin = role === "ADMIN" || role === "SUPERADMIN";
@@ -114,6 +173,7 @@ export default function TeamPage() {
   const [err, setErr] = useState(null);
   const [msg, setMsg] = useState(null);
   const [target, setTarget] = useState(null);
+  const [bonusFor, setBonusFor] = useState(null);
   const [phoneBusy, setPhoneBusy] = useState(false);
 
   const load = useCallback(() => {
@@ -181,6 +241,17 @@ export default function TeamPage() {
         </div>
       )}
 
+      {/* Oyning ustozi */}
+      {data.best && (
+        <div className="mb-6 rounded-xl border border-amber-200 bg-gradient-to-r from-amber-50 to-yellow-50 dark:from-slate-800 dark:to-slate-800 dark:border-slate-700 p-4 flex items-center gap-3">
+          <Avatar photo={data.best.photo} name={data.best.full_name} size="w-12 h-12" text="text-lg" />
+          <div>
+            <div className="text-xs text-amber-700 dark:text-amber-400 font-medium">🏆 {data.best.label} oyining ustozi</div>
+            <div className="font-semibold text-gray-800 dark:text-white">{data.best.full_name}</div>
+          </div>
+        </div>
+      )}
+
       {/* Tug'ilgan kunlar */}
       {data.birthdays?.length > 0 && (
         <div className="mb-6 rounded-xl border border-pink-200 bg-gradient-to-r from-pink-50 to-amber-50 dark:from-slate-800 dark:to-slate-800 dark:border-slate-700 p-4">
@@ -243,6 +314,17 @@ export default function TeamPage() {
                 <span className="ml-2 text-[11px] text-gray-400">(faqat adminga ko'rinadi)</span>
               )}
             </div>
+
+            {isAdmin && (
+              <div className="mt-2 flex items-center justify-between gap-2 rounded-lg bg-amber-50 dark:bg-slate-700/40 px-2.5 py-1.5">
+                <span className="text-xs text-amber-700 dark:text-amber-300">
+                  💰 {(t.bonus_balance ?? 0).toLocaleString("ru-RU").replace(/,/g, " ")} bonus so'm
+                </span>
+                <button type="button" onClick={() => setBonusFor(t)} className="text-xs font-medium text-[#1f39a1] hover:underline">
+                  ✍️ Bonus berish
+                </button>
+              </div>
+            )}
 
             {t.is_me && (
               <div className="mt-2">
@@ -310,6 +392,18 @@ export default function TeamPage() {
           </ul>
         )}
       </div>
+
+      {bonusFor && (
+        <BonusModal
+          teacher={bonusFor}
+          onClose={() => setBonusFor(null)}
+          onDone={(m) => {
+            setBonusFor(null);
+            setMsg({ ok: true, text: m });
+            load();
+          }}
+        />
+      )}
 
       {target && (
         <ThanksModal

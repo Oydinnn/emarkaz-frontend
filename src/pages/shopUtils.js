@@ -26,3 +26,14 @@ export const errText = (e, fallback = "Xatolik") => {
   const m = e?.response?.data?.message;
   return Array.isArray(m) ? m.join(", ") : m || fallback;
 };
+
+/** Mahsulot kimlar uchun */
+export const AUDIENCE = {
+  STUDENT: { label: "Talabalar", icon: "🎓", cls: "bg-blue-50 text-[#1f39a1]" },
+  TEACHER: { label: "Ustozlar", icon: "👩‍🏫", cls: "bg-purple-50 text-purple-700" },
+  ALL: { label: "Hamma", icon: "👥", cls: "bg-emerald-50 text-emerald-700" },
+};
+
+/** Buyurtma egasi: talaba yoki ustoz */
+export const buyerOf = (o) =>
+  o.teacher ? { ...o.teacher, isTeacher: true } : { ...(o.student || { full_name: "—" }), isTeacher: false };

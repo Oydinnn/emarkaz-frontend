@@ -34,6 +34,7 @@ const SettingsIndex = lazy(() => import("./pages/Settings/Index"));
 const AdminShop = lazy(() => import("./pages/Shop/AdminShop"));
 const RatingPage = lazy(() => import("./pages/Rating/RatingPage"));
 const TeamPage = lazy(() => import("./pages/Team/TeamPage"));
+const TeacherShop = lazy(() => import("./pages/Teacher/TeacherShop"));
 
 // Teacher sahifalari
 const TeacherGroups = lazy(() => import("./pages/Teacher/TeacherGroups"));
@@ -148,6 +149,7 @@ function App() {
                               <Route path="salary" element={<TeacherSalary />} />
                               <Route path="rating" element={<RatingPage />} />
                               <Route path="team" element={<TeamPage />} />
+                              <Route path="shop" element={<TeacherShop />} />
                               <Route path="*" element={<Navigate to="/teacher/groups" replace />} />
                             </Routes>
                           </Suspense>
