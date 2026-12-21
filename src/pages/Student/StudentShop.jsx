@@ -11,6 +11,7 @@ export default function StudentShop() {
   const [items, setItems] = useState(null);
   const [orders, setOrders] = useState([]);
   const [buy, setBuy] = useState(null);
+  const [view, setView] = useState(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState(null);
 
@@ -34,6 +35,7 @@ export default function StudentShop() {
       const r = await api.post("/shop/orders", { item_id: buy.id });
       setMsg({ ok: true, text: r.data.message });
       setBuy(null);
+      setView(null);
       await Promise.all([reload(), loadShop()]);
     } catch (e) {
       setMsg({ ok: false, text: errText(e) });
@@ -88,7 +90,11 @@ export default function StudentShop() {
                 const soldOut = i.stock !== null && i.stock <= 0;
                 const need = i.price - balance;
                 return (
-                  <div key={i.id} className="flex flex-col rounded-xl border border-gray-100 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 shadow-sm">
+                  <div
+                    key={i.id}
+                    onClick={() => setView(i)}
+                    className="flex flex-col cursor-pointer rounded-xl border border-gray-100 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 shadow-sm transition hover:shadow-md hover:border-amber-300"
+                  >
                     <div className="aspect-square w-full overflow-hidden rounded-lg bg-gray-50 dark:bg-slate-800 flex items-center justify-center text-5xl">
                       {i.photo ? <img src={shopPhotoUrl(i.photo)} alt={i.name} className="h-full w-full object-contain" /> : "🎁"}
                     </div>
@@ -102,7 +108,10 @@ export default function StudentShop() {
                       <button
                         type="button"
                         disabled={soldOut || need > 0 || !data}
-                        onClick={() => setBuy(i)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setBuy(i);
+                        }}
                         className="w-full rounded-lg bg-[#1f39a1] px-3 py-2 text-xs font-semibold text-white hover:bg-blue-800 disabled:bg-gray-200 disabled:text-gray-500"
                       >
                         {soldOut ? "Tugagan" : need > 0 ? `Yana ${fmtBonus(need)} kerak` : "Sotib olish"}
@@ -171,6 +180,66 @@ export default function StudentShop() {
           </div>
         </div>
       </div>
+
+      {/* Mahsulot sahifasi */}
+      {view && !buy && (() => {
+        const soldOut = view.stock !== null && view.stock <= 0;
+        const need = view.price - balance;
+        const canBuy = !!data && !soldOut && need <= 0;
+        return (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 sm:p-6" onClick={() => setView(null)}>
+            <div
+              className="relative w-full max-w-2xl max-h-[95vh] overflow-y-auto rounded-2xl bg-white dark:bg-slate-900 shadow-xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <button
+                type="button"
+                onClick={() => setView(null)}
+                className="absolute right-3 top-3 z-10 h-9 w-9 rounded-full bg-white/90 dark:bg-slate-800 text-gray-500 shadow hover:text-gray-800 text-xl leading-none"
+                aria-label="Yopish"
+              >
+                ×
+              </button>
+              <div className="flex items-center justify-center bg-white dark:bg-slate-800 rounded-t-2xl p-4 h-[45vh] sm:h-[55vh] text-7xl">
+                {view.photo ? (
+                  <img src={shopPhotoUrl(view.photo)} alt={view.name} className="h-full w-full object-contain" />
+                ) : (
+                  "🎁"
+                )}
+              </div>
+              <div className="p-5 sm:p-6 space-y-3">
+                <h2 className="text-xl font-bold text-gray-800 dark:text-white">{view.name}</h2>
+                {view.description && (
+                  <p className="text-sm sm:text-base text-gray-600 dark:text-gray-300 whitespace-pre-line">{view.description}</p>
+                )}
+                <p className="text-lg font-bold text-amber-600">Narxi: 💰 {fmtBonus(view.price)} bonus so'm</p>
+                {view.stock !== null && (
+                  <p className="text-sm text-gray-500">{soldOut ? "Tugagan" : `Qoldi: ${view.stock} ta`}</p>
+                )}
+                {data && !soldOut && (
+                  <span
+                    className={`inline-block rounded-lg px-3 py-1.5 text-sm font-medium ${
+                      need <= 0 ? "bg-emerald-500 text-white" : "bg-gray-100 text-gray-600 dark:bg-slate-800 dark:text-gray-300"
+                    }`}
+                  >
+                    {need <= 0 ? "✓ Bonusingiz yetarli" : `Yana ${fmtBonus(need)} bonus so'm kerak`}
+                  </span>
+                )}
+                <div className="pt-1">
+                  <button
+                    type="button"
+                    disabled={!canBuy}
+                    onClick={() => setBuy(view)}
+                    className="rounded-lg bg-[#1f39a1] px-6 py-2.5 text-sm font-semibold text-white hover:bg-blue-800 disabled:bg-gray-200 disabled:text-gray-500"
+                  >
+                    {soldOut ? "Tugagan" : "Sotib olish"}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Tasdiqlash */}
       {buy && (
