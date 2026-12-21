@@ -22,6 +22,7 @@ import AccountBalanceWalletIcon from "@mui/icons-material/AccountBalanceWallet";
 import AssessmentIcon from "@mui/icons-material/Assessment";
 import StorefrontIcon from "@mui/icons-material/Storefront";
 import LeaderboardIcon from "@mui/icons-material/Leaderboard";
+import Diversity3Icon from "@mui/icons-material/Diversity3";
 import { useAuth } from "../contexts/AuthContext";
 import api from "../services/axios";
 
@@ -91,6 +92,7 @@ export default function Sidebar() {
     },
     { id: "shop", name: "Do'kon", icon: StorefrontIcon, path: "/shop", badge: shopPending },
     { id: "rating", name: "Reyting", icon: LeaderboardIcon, path: "/rating" },
+    { id: "team", name: "Jamoamiz", icon: Diversity3Icon, path: "/team" },
     ...(isOwner
       ? [
           { id: "payroll", name: "Oyliklar", icon: AccountBalanceWalletIcon, path: "/payroll" },

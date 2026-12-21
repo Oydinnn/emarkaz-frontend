@@ -7,6 +7,7 @@ import PhoneIcon from "@mui/icons-material/Phone";
 import LocationOnIcon from "@mui/icons-material/LocationOn";
 import SchoolIcon from "@mui/icons-material/School";
 import PhotoCard from "../../components/PhotoCard";
+import PhoneVisibilityCard from "../Team/PhoneVisibilityCard";
 
 export default function TeacherProfile() {
   const { t } = useLanguage();
@@ -106,6 +107,7 @@ export default function TeacherProfile() {
       {/* Rasm va parol */}
       <div className="mt-6 space-y-6">
         <PhotoCard />
+        <PhoneVisibilityCard />
         <ChangePasswordCard />
       </div>
     </div>
