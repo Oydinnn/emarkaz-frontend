@@ -18,6 +18,7 @@ import { lazy, Suspense } from "react";
 const StudentAddModal = lazy(() => import("./StudentAddModal"));
 const StudentShowModal = lazy(() => import("./StudentShowModal"));
 const StudentEditModal = lazy(() => import("./StudentEditModal"));
+const ArchiveStudentModal = lazy(() => import("./ArchiveStudentModal"));
 
 // ── Kolonlar ──────────────────────────────────────────────────────────────────
 const COLS = [
@@ -28,6 +29,18 @@ const COLS = [
   { label: "Telefon", cls: "flex-1" },
   { label: "Tug'ilgan sana", cls: "flex-1" },
   { label: "Yaratilgan", cls: "flex-1" },
+  { label: "Amallar", cls: "flex-1" },
+];
+
+// Arxivda: tug'ilgan sana va yaratilgan sana o'rniga arxiv sanasi va sababi
+const ARCHIVE_COLS = [
+  { label: "Status", cls: "flex-1" },
+  { label: "Talaba", cls: "flex-1" },
+  { label: "Login", cls: "flex-1" },
+  { label: "Guruh", cls: "flex-1" },
+  { label: "Telefon", cls: "flex-1" },
+  { label: "Arxivga tushgan", cls: "flex-1" },
+  { label: "Sababi", cls: "flex-[2]" },
   { label: "Amallar", cls: "flex-1" },
 ];
 
@@ -96,6 +109,7 @@ export default function StudentsPage() {
   const [addOpen, setAddOpen] = useState(false);
   const [showStudent, setShowStudent] = useState(null);
   const [editStudent, setEditStudent] = useState(null);
+  const [archiveFor, setArchiveFor] = useState(null);
   const [page, setPage] = useState(1);
   const ROWS_PER_PAGE = 10;
 
@@ -122,16 +136,27 @@ export default function StudentsPage() {
     else fetchStudents("inactive");
   }, [aktifTab, fetchStudents]);
 
-  // ── Toggle status ──
-  const toggleStatus = async (id, joriyStatus) => {
-    const yangiStatus = joriyStatus === "active" ? "inactive" : "active";
-    setStudents((prev) => prev.filter((s) => s.id !== id));
+  // ── Toggle status: arxivga — sabab bilan, arxivdan — tasdiqlab ──
+  const toggleStatus = async (student) => {
+    if (student.status === "active") {
+      setArchiveFor(student);
+      return;
+    }
+    if (!window.confirm(`${student.full_name} arxivdan qaytarilsinmi?`)) return;
+    setStudents((prev) => prev.filter((s) => s.id !== student.id));
     try {
-      await api.patch(`/students/${id}`, { status: yangiStatus });
+      await api.patch(`/students/${student.id}/restore`);
     } catch {
       fetchStudents(aktifTab === "talabalar" ? "active" : "inactive");
       alert("Status o'zgartirib bo'lmadi!");
     }
+  };
+
+  const confirmArchive = async (reason) => {
+    await api.patch(`/students/${archiveFor.id}/archive`, { reason });
+    if (archiveFor.status === "active") setStudents((prev) => prev.filter((s) => s.id !== archiveFor.id));
+    else await fetchStudents("inactive"); // arxivdagi talabaga sabab yozildi
+    setArchiveFor(null);
   };
 
   // ── O'chirish ──
@@ -279,7 +304,7 @@ export default function StudentsPage() {
 
             {/* Header */}
             <div className="flex items-center px-4 py-3.5 bg-[#f0f4ff]/60 border-b border-gray-100 min-w-[1100px]">
-              {COLS.map((col, i) => (
+              {(aktifTab === "arxiv" ? ARCHIVE_COLS : COLS).map((col, i) => (
                 <div key={i} className={`${col.cls} px-1`}>
                   <span className="text-xs font-semibold text-[#1f39a1]/60 uppercase tracking-wide">
                     {col.icon ? (
@@ -312,7 +337,7 @@ export default function StudentsPage() {
                   {/* 1. Status Toggle */}
                   <div className="flex-1 px-1 flex items-center gap-1">
                     <button
-                      onClick={() => toggleStatus(student.id, student.status)}
+                      onClick={() => toggleStatus(student)}
                       className="transition-transform active:scale-95"
                     >
                       {isActive ? (
@@ -380,15 +405,55 @@ export default function StudentsPage() {
                     <span className="text-sm text-[#4a5568]">{student.phone || "—"}</span>
                   </div>
 
-                  {/* 6. Tug'ilgan sana */}
-                  <div className="flex-1 px-1">
-                    <span className="text-sm text-[#4a5568]">{formatDate(student.birth_date)}</span>
-                  </div>
+                  {aktifTab === "arxiv" ? (
+                    <>
+                      {/* 6. Arxivga tushgan sana */}
+                      <div className="flex-1 px-1">
+                        <span className="text-sm text-[#4a5568]">{formatDate(student.archived_at)}</span>
+                        {student.archived_at_guess && (
+                          <p className="text-[10px] text-gray-400" title="Aniq sana yozilmagan: oxirgi guruhdan chiqqan sana">
+                            taxminan
+                          </p>
+                        )}
+                      </div>
+                      {/* 7. Sababi */}
+                      <div className="flex-[2] px-1">
+                        {student.archived_reason ? (
+                          <button
+                            type="button"
+                            onClick={() => setArchiveFor(student)}
+                            title="Sababni o'zgartirish"
+                            className="text-left text-sm text-[#4a5568] hover:text-[#1f39a1]"
+                          >
+                            {student.archived_reason}
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setArchiveFor(student)}
+                            className="text-xs font-medium text-[#1f39a1] border border-dashed border-[#1f39a1]/40 rounded-lg px-2 py-1 hover:bg-[#f0f4ff]"
+                          >
+                            + Sabab yozish
+                          </button>
+                        )}
+                        {student.archived_by_name && (
+                          <p className="text-[11px] text-gray-400">Arxivladi: {student.archived_by_name}</p>
+                        )}
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      {/* 6. Tug'ilgan sana */}
+                      <div className="flex-1 px-1">
+                        <span className="text-sm text-[#4a5568]">{formatDate(student.birth_date)}</span>
+                      </div>
 
-                  {/* 7. Yaratilgan */}
-                  <div className="flex-1 px-1">
-                    <span className="text-sm text-[#4a5568]">{formatDate(student.created_at)}</span>
-                  </div>
+                      {/* 7. Yaratilgan */}
+                      <div className="flex-1 px-1">
+                        <span className="text-sm text-[#4a5568]">{formatDate(student.created_at)}</span>
+                      </div>
+                    </>
+                  )}
 
                   {/* 8. Amallar */}
                   <div className="flex-1 px-1 flex items-center gap-1">
@@ -474,6 +539,9 @@ export default function StudentsPage() {
             onClose={() => setShowStudent(null)}
             onEdit={(s) => { setShowStudent(null); setEditStudent(s); }}
           />
+        )}
+        {archiveFor && (
+          <ArchiveStudentModal student={archiveFor} onClose={() => setArchiveFor(null)} onConfirm={confirmArchive} />
         )}
         {editStudent && (
           <StudentEditModal
