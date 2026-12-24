@@ -256,7 +256,7 @@ export default function GroupLessons({ guruh }) {
   const location = useLocation();
   const isTeacherPanel = location.pathname.startsWith("/teacher");
   const groupsBase = isTeacherPanel ? "/teacher/groups" : "/groups";
-  const [activeSubTab, setActiveSubTab] = useState("homework");
+  const [activeSubTab, setActiveSubTab] = useState("journal");
   const [lessons, setLessons] = useState([]);
   const [summary, setSummary] = useState({});
   const [loading, setLoading] = useState(true);
