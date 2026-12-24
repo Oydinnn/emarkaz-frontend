@@ -1,7 +1,7 @@
 // JournalTab.jsx — Guruh jurnali: talabalar × dars kunlari.
 // Asosiy admin: darsni bekor qilish/tiklash va kelmaganni "sababli" qilish.
 // Admin va ustoz: kelmagan talaba katagiga izoh (kim, qachon yozgani bilan).
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import CheckIcon from "@mui/icons-material/Check";
@@ -346,6 +346,25 @@ export default function JournalTab({ guruh, month, onMonthChange, onOpenDay }) {
 
   const [y, m] = month.split("-").map(Number);
   const days = data?.days ?? [];
+
+  // Joriy oyda jadval bugungi (yoki eng yaqin o'tgan) dars kuniga suriladi
+  const scrollRef = useRef(null);
+  const scrolledFor = useRef(null);
+  useEffect(() => {
+    const box = scrollRef.current;
+    if (!box || !days.length || month !== todayKey.slice(0, 7)) return;
+    const key = `${guruh?.id}:${month}`;
+    if (scrolledFor.current === key) return; // faqat birinchi ochilganda
+    const past = days.filter((d) => d.date <= todayKey);
+    const target = past.length ? past[past.length - 1].date : null;
+    if (!target) return;
+    const th = box.querySelector(`th[data-date="${target}"]`);
+    if (!th) return;
+    const sticky = box.querySelector("th")?.offsetWidth ?? 0;
+    const visible = box.clientWidth - sticky;
+    box.scrollLeft = Math.max(0, th.offsetLeft - sticky - visible / 2 + th.offsetWidth / 2);
+    scrolledFor.current = key;
+  }, [days, month, todayKey, guruh?.id]);
   const students = data?.students ?? [];
   const canPrev = !data?.range || month > data.range.from;
   const canNext = !data?.range || month < data.range.to;
@@ -438,7 +457,7 @@ export default function JournalTab({ guruh, month, onMonthChange, onOpenDay }) {
         </div>
       ) : (
         <>
-          <div className="w-full overflow-x-auto rounded-xl border border-gray-100 bg-white">
+          <div ref={scrollRef} className="w-full overflow-x-auto rounded-xl border border-gray-100 bg-white">
             <table className="min-w-full border-collapse text-sm">
               <thead>
                 <tr className="bg-[#eef3ff]">
@@ -450,6 +469,7 @@ export default function JournalTab({ guruh, month, onMonthChange, onOpenDay }) {
                     return (
                       <th
                         key={day.date}
+                        data-date={day.date}
                         className="min-w-[56px] px-1 py-2 text-center"
                       >
                         <button
