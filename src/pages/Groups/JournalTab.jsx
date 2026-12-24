@@ -225,6 +225,26 @@ export default function JournalTab({ guruh, month, onMonthChange, onOpenDay }) {
   };
 
   // Qo'shimcha kun: o'sha kunning dars sahifasi ochiladi (yo'qlama + majburiy izoh shu yerda)
+  // Paket kurs: qo'shimcha darsni bepul / to'lovli qilish (ustoz va admin; audit yoziladi)
+  const toggleExtraFree = async (day) => {
+    if (!isPackage || !day.lesson_id || busy) return;
+    const free = !day.free;
+    const ask = free
+      ? "Bu qo'shimcha dars BEPUL qilinsinmi?\nPaketdan dars ayrilmaydi, ustozga bu dars uchun haq yozilmaydi."
+      : "Bu qo'shimcha dars TO'LOVLI qilinsinmi?\nPaketdan 1 dars ayriladi.";
+    if (!window.confirm(ask)) return;
+    setBusy(true);
+    try {
+      const res = await api.patch(`/groups/${guruh.id}/lessons/${day.lesson_id}/extra-free`, { free });
+      showNotice(res.data?.message || "Saqlandi");
+      setReload((x) => x + 1);
+    } catch (e) {
+      showNotice(e?.response?.data?.message || "Saqlab bo'lmadi", "error");
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const openAddedDay = () => {
     if (!addDate) return;
     setAddOpen(false);
@@ -486,14 +506,27 @@ export default function JournalTab({ guruh, month, onMonthChange, onOpenDay }) {
                             {String(dt.getDate()).padStart(2, "0")}
                           </span>
                         </button>
-                        {day.extra && (
+                        {day.extra && isPackage && day.lesson_id ? (
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => toggleExtraFree(day)}
+                            className="block w-full text-[9px] font-semibold text-purple-600 hover:underline"
+                            title={`${dayTitle(day)}\n\nBosing: ${day.free ? "to'lovli qilish" : "bepul qilish"}`}
+                          >
+                            {day.free ? "qo'shimcha · bepul" : "qo'shimcha · to'lovli"}
+                            {!isTeacher && day.extra_by_teacher && (
+                              <span className="block font-normal text-amber-600">ustoz belgiladi</span>
+                            )}
+                          </button>
+                        ) : day.extra ? (
                           <span
                             className="block text-[9px] font-semibold text-purple-600"
                             title={dayTitle(day)}
                           >
                             {day.free ? "qo'shimcha · bepul" : "qo'shimcha"}
                           </span>
-                        )}
+                        ) : null}
                         {day.status === "cancelled" && (
                           <span className="block text-[9px] font-semibold text-gray-400" title={day.reason}>
                             Bekor

@@ -134,6 +134,8 @@ export default function GroupLessonDay({ date, guruh, onBack, onSelectDate }) {
   const [description, setDescription] = useState("");
   // Jadvaldan tashqari (qo'shimcha) dars kunining izohi
   const [note, setNote] = useState("");
+  // Paket kurs: qo'shimcha dars bepulmi (paketdan ayrilmaydi)
+  const [extraFree, setExtraFree] = useState(false);
   // Oyning haqiqiy dars kunlari (jadval + qo'shimcha kunlar + bekor qilinganlar) — jurnaldan
   const [journalDates, setJournalDates] = useState(null);
   const [successOpen, setSuccessOpen] = useState(false);
@@ -229,6 +231,7 @@ export default function GroupLessonDay({ date, guruh, onBack, onSelectDate }) {
           setThemeText(data.lesson.topic || "");
           setDescription(data.lesson.description || "");
           setNote(data.lesson.note || "");
+          setExtraFree(!!data.lesson.is_extra);
           // map attendance
           if (Array.isArray(data.attendance)) {
             setStudents((prevStudents) => {
@@ -248,12 +251,14 @@ export default function GroupLessonDay({ date, guruh, onBack, onSelectDate }) {
           }
         } else {
           setLesson(null);
+          setExtraFree(false);
         }
       })
       .catch((err) => {
         // 404 means no lesson on that date — treat as new lesson (don't overwrite students)
         if (err?.response?.status === 404) {
           setLesson(null);
+          setExtraFree(false);
         } else {
           console.error(err);
         }
@@ -271,6 +276,7 @@ export default function GroupLessonDay({ date, guruh, onBack, onSelectDate }) {
     const payload = {
       topic: shownTopic,
       ...(extraDay ? { note: note.trim() } : {}),
+      ...(extraDay && isPackage ? { extra_free: extraFree } : {}),
       description:
         usePlan && (!lesson || themeMode === "plan")
           ? plan.description || ""
@@ -652,6 +658,32 @@ export default function GroupLessonDay({ date, guruh, onBack, onSelectDate }) {
                 placeholder="Masalan: Sitora ishdan keyin keldi, seshanba o'rniga"
                 className="mt-1 w-full rounded-lg border border-purple-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-purple-300 disabled:bg-gray-50"
               />
+              {isPackage && (
+                <div className="mt-3">
+                  <p className="text-xs font-medium text-gray-700">Bu dars:</p>
+                  <div className="mt-1.5 grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {[
+                      { v: false, t: "To'lovli", d: "paketdan 1 dars ayriladi" },
+                      { v: true, t: "Bepul", d: "paketdan ayrilmaydi, ustozga haq yo'q" },
+                    ].map((o) => (
+                      <button
+                        key={o.t}
+                        type="button"
+                        disabled={!canEdit}
+                        onClick={() => setExtraFree(o.v)}
+                        className={`rounded-lg border px-3 py-2 text-left text-sm transition ${
+                          extraFree === o.v
+                            ? "border-purple-500 bg-white text-purple-700 ring-2 ring-purple-200"
+                            : "border-purple-200 bg-white/60 text-gray-600 hover:border-purple-400"
+                        } disabled:opacity-60`}
+                      >
+                        <span className="font-semibold">{o.t}</span>
+                        <span className="block text-[11px] text-gray-500">{o.d}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           )}
 
