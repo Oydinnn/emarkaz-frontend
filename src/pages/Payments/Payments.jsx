@@ -39,6 +39,8 @@ const OY = ["yanvar", "fevral", "mart", "aprel", "may", "iyun", "iyul", "avgust"
 const oyNomi = (m) => (m ? OY[Number(m.slice(5, 7)) - 1] : "");
 
 function statusOf(r) {
+  // Hali birorta haqiqiy darsga kelmagan (faqat qo'shilgan yoki probniy) — bu oy uchun to'lov yo'q
+  if (r.join_pending && r.due <= 0) return { text: "Probniy / hali kelmagan", cls: "bg-sky-100 text-sky-700" };
   // O'tgan oydan o'tgan pul to'liq qoplagan bo'lsa — to'langan
   if (r.due <= 0 && r.carry_in > 0) return { text: "To'langan", cls: "bg-green-100 text-green-700" };
   if (r.due <= 0) return { text: "Bepul", cls: "bg-gray-100 text-gray-600" };
@@ -368,10 +370,18 @@ export default function Payments() {
                                   Sababli: −{money(r.credit)}
                                 </div>
                               )}
-                              {r.join_off > 0 && (
+                              {r.join_off > 0 && r.join_pending && (
+                                <div
+                                  className="text-xs text-sky-600"
+                                  title="Hali birorta oddiy darsga kelmagan. To'lov birinchi haqiqiy darsdan hisoblanadi"
+                                >
+                                  Hali kelmagan: −{money(r.join_off)}
+                                </div>
+                              )}
+                              {r.join_off > 0 && !r.join_pending && (
                                 <div
                                   className="text-xs text-purple-600"
-                                  title={`${ddmm(r.join_date)} da qo'shilgan: oydagi ${r.join_planned} ta darsdan ${r.join_left} tasi uchun to'laydi`}
+                                  title={`${ddmm(r.join_date)} dan darsga kelgan: oydagi ${r.join_planned} ta darsdan ${r.join_left} tasi uchun to'laydi`}
                                 >
                                   Kech qo'shildi ({r.join_left}/{r.join_planned} dars): −{money(r.join_off)}
                                 </div>
@@ -437,10 +447,16 @@ export default function Payments() {
                         <tr className="bg-gray-50/70 dark:bg-slate-800/50">
                           <td colSpan={7} className="px-6 py-3">
                             <div className="space-y-2">
-                              {r.join_off > 0 && (
+                              {r.join_off > 0 && r.join_pending && (
+                                <div className="text-xs bg-sky-50 dark:bg-slate-900 border border-sky-200 dark:border-slate-800 rounded-lg px-3 py-2 text-gray-700 dark:text-slate-200">
+                                  <span className="font-semibold text-sky-600">Probniy / hali kelmagan</span> · {ddmm(r.join_date)} da
+                                  qo'shilgan, hali birorta oddiy darsga kelmagan. To'lov birinchi haqiqiy darsdan hisoblanadi
+                                </div>
+                              )}
+                              {r.join_off > 0 && !r.join_pending && (
                                 <div className="text-xs bg-purple-50 dark:bg-slate-900 border border-purple-200 dark:border-slate-800 rounded-lg px-3 py-2 text-gray-700 dark:text-slate-200">
                                   <span className="font-semibold text-purple-600">Kech qo'shildi −{money(r.join_off)}</span> ·{" "}
-                                  {ddmm(r.join_date)} da qo'shilgan: oydagi {r.join_planned} ta darsdan {r.join_left} tasi uchun
+                                  {ddmm(r.join_date)} dan darsga kelgan: oydagi {r.join_planned} ta darsdan {r.join_left} tasi uchun
                                   to'laydi
                                 </div>
                               )}

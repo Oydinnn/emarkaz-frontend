@@ -118,7 +118,10 @@ export default function StudentBalance({ url, showAdmin = false }) {
                             {[
                               r.discount > 0 && `chegirma ${fmt(r.discount)}`,
                               r.credit > 0 && `sababli darslar −${fmt(r.credit)}`,
-                              r.join_off > 0 && `kech qo'shildi (${r.join_left}/${r.join_planned} dars) −${fmt(r.join_off)}`,
+                              r.join_off > 0 &&
+                                (r.join_pending
+                                  ? `probniy / hali kelmagan −${fmt(r.join_off)}`
+                                  : `kech qo'shildi (${r.join_left}/${r.join_planned} dars) −${fmt(r.join_off)}`),
                               r.carry_in > 0 && `o'tgan oydan o'tgan −${fmt(r.carry_in)}`,
                             ]
                               .filter(Boolean)
