@@ -47,6 +47,23 @@ export default function Sidebar() {
     };
   }, []);
 
+  // To'lovlar: to'lamagan o'quvchilar soni (har 5 daqiqada)
+  const [debtCount, setDebtCount] = useState(0);
+  useEffect(() => {
+    let off = false;
+    const load = () =>
+      api
+        .get("/finance/debtors")
+        .then((r) => !off && setDebtCount((r.data?.data || []).filter((d) => d.status !== "soon").length))
+        .catch(() => {});
+    load();
+    const id = setInterval(load, 300000);
+    return () => {
+      off = true;
+      clearInterval(id);
+    };
+  }, []);
+
   // Do'kon: kutilayotgan buyurtmalar soni (har daqiqada yangilanadi)
   const [shopPending, setShopPending] = useState(0);
   useEffect(() => {
@@ -89,6 +106,7 @@ export default function Sidebar() {
       name: "To'lovlar",
       icon: PaymentsIcon,
       path: "/payments",
+      badge: debtCount,
     },
     { id: "shop", name: "Do'kon", icon: StorefrontIcon, path: "/shop", badge: shopPending },
     { id: "rating", name: "Reyting", icon: LeaderboardIcon, path: "/rating" },

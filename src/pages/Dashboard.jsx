@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import TopFive from "./Rating/TopFive";
 import LastMonthWinners from "./Rating/LastMonthWinners";
 import BirthdayCard from "./BirthdayCard";
+import DebtorsCard from "./DebtorsCard";
 import api from "../services/axios";
 import GroupIcon from "@mui/icons-material/Group";
 import SchoolIcon from "@mui/icons-material/School";
@@ -457,6 +458,9 @@ export default function DashboardPage() {
             )}
           </div>
         )}
+
+        {/* To'lov kutilayotganlar */}
+        <DebtorsCard />
 
         {/* Tug'ilgan kunlar */}
         <BirthdayCard />

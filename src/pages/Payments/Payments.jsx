@@ -49,7 +49,11 @@ const inputCls =
 export default function Payments() {
   const [groups, setGroups] = useState([]);
   const [groupId, setGroupId] = useState("");
-  const [month, setMonth] = useState(tashkentDay().slice(0, 7));
+  // Bosh sahifadan kelganda: /payments?group=ID&month=YYYY-MM
+  const [month, setMonth] = useState(() => {
+    const m = new URLSearchParams(window.location.search).get("month");
+    return m && /^\d{4}-\d{2}$/.test(m) ? m : tashkentDay().slice(0, 7);
+  });
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(false);
   const [isOwner, setIsOwner] = useState(false);
@@ -84,7 +88,9 @@ export default function Payments() {
         const d = res.data?.data;
         const list = Array.isArray(d) ? d : (d?.data ?? d?.items ?? d?.groups ?? []);
         setGroups(list);
-        if (list.length) setGroupId(String(list[0].id));
+        const want = new URLSearchParams(window.location.search).get("group");
+        if (want && list.some((g) => String(g.id) === want)) setGroupId(want);
+        else if (list.length) setGroupId(String(list[0].id));
       } catch (e) {
         showToast(errText(e, "Guruhlarni yuklashda xatolik"), "error");
       }

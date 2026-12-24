@@ -18,6 +18,7 @@ import GroupLessons from "./GroupLessons";
 import TeacherRates from "./TeacherRates";
 import GroupStudents from "./GroupStudents";
 import GroupTelegram from "./GroupTelegram";
+import GroupPayReminder from "./GroupPayReminder";
 import { scheduleText } from "./dayTimes";
 
 // ─── Hafta kunlari ──────────────────────────────────────────────
@@ -727,6 +728,8 @@ export default function GroupInner() {
             <GroupStudents guruh={guruh} onChanged={refreshGroup} />
 
             <GroupTelegram guruh={guruh} />
+
+            <GroupPayReminder guruh={guruh} />
 
             <TeacherRates guruh={guruh} />
 
