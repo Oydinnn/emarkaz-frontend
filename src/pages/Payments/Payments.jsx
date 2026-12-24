@@ -35,8 +35,12 @@ const discountValue = (d) =>
   d.type === "PERCENT" ? `${Number(d.value)}%` : money(d.value);
 
 const ddmm = (iso) => `${iso.slice(8, 10)}.${iso.slice(5, 7)}`;
+const OY = ["yanvar", "fevral", "mart", "aprel", "may", "iyun", "iyul", "avgust", "sentabr", "oktabr", "noyabr", "dekabr"];
+const oyNomi = (m) => (m ? OY[Number(m.slice(5, 7)) - 1] : "");
 
 function statusOf(r) {
+  // O'tgan oydan o'tgan pul to'liq qoplagan bo'lsa — to'langan
+  if (r.due <= 0 && r.carry_in > 0) return { text: "To'langan", cls: "bg-green-100 text-green-700" };
   if (r.due <= 0) return { text: "Bepul", cls: "bg-gray-100 text-gray-600" };
   if (r.debt <= 0) return { text: "To'langan", cls: "bg-green-100 text-green-700" };
   if (r.paid > 0) return { text: "Qisman", cls: "bg-amber-100 text-amber-700" };
@@ -329,7 +333,8 @@ export default function Payments() {
                   const st = statusOf(r);
                   const open = expanded === r.student.id;
                   const sDisc = discountsByStudent.get(r.student.id) || [];
-                  const hasHistory = r.payments.length > 0 || sDisc.length > 0 || r.credit > 0;
+                  const hasHistory =
+                    r.payments.length > 0 || sDisc.length > 0 || r.credit > 0 || r.join_off > 0 || r.carry_in > 0 || r.carried_next > 0;
                   return (
                     <Fragment key={r.student.id}>
                       <tr className="border-b border-gray-50 dark:border-slate-800 hover:bg-[#f0f4ff]/60 dark:hover:bg-slate-800/60">
@@ -355,12 +360,25 @@ export default function Payments() {
                         </td>
                         <td className="py-3 pr-3 whitespace-nowrap">{money(r.price)}</td>
                         <td className="py-3 pr-3 whitespace-nowrap">
-                          {r.discount || r.credit ? (
+                          {r.discount || r.credit || r.join_off || r.carry_in ? (
                             <>
                               {r.discount > 0 && <div>{money(r.discount)}</div>}
                               {r.credit > 0 && (
                                 <div className="text-xs text-amber-600" title="O'tgan oydagi sababli darslar puli">
                                   Sababli: −{money(r.credit)}
+                                </div>
+                              )}
+                              {r.join_off > 0 && (
+                                <div
+                                  className="text-xs text-purple-600"
+                                  title={`${ddmm(r.join_date)} da qo'shilgan: oydagi ${r.join_planned} ta darsdan ${r.join_left} tasi uchun to'laydi`}
+                                >
+                                  Kech qo'shildi ({r.join_left}/{r.join_planned} dars): −{money(r.join_off)}
+                                </div>
+                              )}
+                              {r.carry_in > 0 && (
+                                <div className="text-xs text-emerald-600" title="O'tgan oyda ortiqcha to'langan summa">
+                                  {oyNomi(r.carry_from)}dan o'tgan: −{money(r.carry_in)}
                                 </div>
                               )}
                             </>
@@ -374,6 +392,10 @@ export default function Payments() {
                         <td className="py-3 pr-3 whitespace-nowrap text-red-600 dark:text-red-400">
                           {r.debt ? (
                             money(r.debt)
+                          ) : r.carried_next > 0 ? (
+                            <span className="text-green-600 dark:text-green-400" title="Ortiqcha to'lov keyingi oy summasidan ayriladi">
+                              Ortiqcha {money(r.carried_next)} → keyingi oyga o'tadi
+                            </span>
                           ) : r.overpaid > 0 ? (
                             <span className="text-green-600 dark:text-green-400" title="To'langan summa shu oy to'lovidan ko'p">
                               Ortiqcha: {money(r.overpaid)}
@@ -415,6 +437,25 @@ export default function Payments() {
                         <tr className="bg-gray-50/70 dark:bg-slate-800/50">
                           <td colSpan={7} className="px-6 py-3">
                             <div className="space-y-2">
+                              {r.join_off > 0 && (
+                                <div className="text-xs bg-purple-50 dark:bg-slate-900 border border-purple-200 dark:border-slate-800 rounded-lg px-3 py-2 text-gray-700 dark:text-slate-200">
+                                  <span className="font-semibold text-purple-600">Kech qo'shildi −{money(r.join_off)}</span> ·{" "}
+                                  {ddmm(r.join_date)} da qo'shilgan: oydagi {r.join_planned} ta darsdan {r.join_left} tasi uchun
+                                  to'laydi
+                                </div>
+                              )}
+                              {r.carry_in > 0 && (
+                                <div className="text-xs bg-emerald-50 dark:bg-slate-900 border border-emerald-200 dark:border-slate-800 rounded-lg px-3 py-2 text-gray-700 dark:text-slate-200">
+                                  <span className="font-semibold text-emerald-600">{oyNomi(r.carry_from)}dan o'tgan −{money(r.carry_in)}</span>{" "}
+                                  · o'tgan oyda ortiqcha to'langan summa shu oy to'lovidan ayrildi
+                                </div>
+                              )}
+                              {r.carried_next > 0 && (
+                                <div className="text-xs bg-emerald-50 dark:bg-slate-900 border border-emerald-200 dark:border-slate-800 rounded-lg px-3 py-2 text-gray-700 dark:text-slate-200">
+                                  <span className="font-semibold text-emerald-600">Ortiqcha {money(r.carried_next)}</span> · keyingi
+                                  oy to'lovidan ayriladi
+                                </div>
+                              )}
                               {r.credit > 0 && (
                                 <div className="text-xs bg-amber-50 dark:bg-slate-900 border border-amber-200 dark:border-slate-800 rounded-lg px-3 py-2 text-gray-700 dark:text-slate-200">
                                   <span className="font-semibold text-amber-600">Sababli darslar puli {money(r.credit)}</span>{" "}

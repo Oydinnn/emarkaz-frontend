@@ -113,11 +113,21 @@ export default function StudentBalance({ url, showAdmin = false }) {
                             {r.used}/{r.per_package} dars
                           </span>
                         )}
-                        {(r.discount > 0 || r.credit > 0) && (
+                        {(r.discount > 0 || r.credit > 0 || r.join_off > 0 || r.carry_in > 0) && (
                           <span className="block text-[11px] text-gray-400">
-                            {r.discount > 0 && `chegirma ${fmt(r.discount)}`}
-                            {r.discount > 0 && r.credit > 0 && ", "}
-                            {r.credit > 0 && `sababli darslar −${fmt(r.credit)}`}
+                            {[
+                              r.discount > 0 && `chegirma ${fmt(r.discount)}`,
+                              r.credit > 0 && `sababli darslar −${fmt(r.credit)}`,
+                              r.join_off > 0 && `kech qo'shildi (${r.join_left}/${r.join_planned} dars) −${fmt(r.join_off)}`,
+                              r.carry_in > 0 && `o'tgan oydan o'tgan −${fmt(r.carry_in)}`,
+                            ]
+                              .filter(Boolean)
+                              .join(", ")}
+                          </span>
+                        )}
+                        {r.carried_next > 0 && (
+                          <span className="block text-[11px] text-emerald-600">
+                            ortiqcha {fmt(r.carried_next)} keyingi oyga o'tadi
                           </span>
                         )}
                       </td>
