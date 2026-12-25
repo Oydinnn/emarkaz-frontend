@@ -34,6 +34,7 @@ const SettingsIndex = lazy(() => import("./pages/Settings/Index"));
 const AdminShop = lazy(() => import("./pages/Shop/AdminShop"));
 const RatingPage = lazy(() => import("./pages/Rating/RatingPage"));
 const TeamPage = lazy(() => import("./pages/Team/TeamPage"));
+const SchedulePage = lazy(() => import("./pages/Schedule/SchedulePage"));
 const TeacherShop = lazy(() => import("./pages/Teacher/TeacherShop"));
 
 // Teacher sahifalari
@@ -149,6 +150,7 @@ function App() {
                               <Route path="salary" element={<TeacherSalary />} />
                               <Route path="rating" element={<RatingPage />} />
                               <Route path="team" element={<TeamPage />} />
+                              <Route path="schedule" element={<SchedulePage />} />
                               <Route path="shop" element={<TeacherShop />} />
                               <Route path="*" element={<Navigate to="/teacher/groups" replace />} />
                             </Routes>
@@ -250,6 +252,7 @@ function App() {
                               <Route path="shop" element={<AdminShop />} />
                               <Route path="rating" element={<RatingPage />} />
                               <Route path="team" element={<TeamPage />} />
+                              <Route path="schedule" element={<SchedulePage />} />
 
                               {/* Settings (Boshqarish) nested yo'llari */}
                               <Route path="settings" element={<SettingsIndex />}>
