@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { LATE_PENALTY_PERCENT, TONE_CLS, deadlineOf, lateText, timeLeft, youtubeEmbed, youtubeId } from "../../utils/homeworkDeadline";
 import { useParams, useNavigate } from "react-router-dom";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import PlayCircleIcon from "@mui/icons-material/PlayCircle";
@@ -275,19 +276,29 @@ export default function StudentMyGroupLessonHomework() {
                     className="w-full bg-black"
                     style={{ aspectRatio: "16/9" }}
                   >
-                    <video
-                      key={selectedVideoId}
-                      controls
-                      className="w-full h-full"
-                      controlsList="nodownload"
-                      
-                    >
-                      <source
-                        src={getVideoUrl(selectedVideo?.video_url)}
-                        type="video/mp4"
+                    {youtubeId(selectedVideo?.video_url) ? (
+                      <iframe
+                        key={selectedVideoId}
+                        src={youtubeEmbed(youtubeId(selectedVideo.video_url))}
+                        title={selectedVideo?.originalname || "Video dars"}
+                        className="w-full h-full"
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                        allowFullScreen
                       />
-                      Sizning brauzseringiz video tegini qo'llab-quvvatlamaydi.
-                    </video>
+                    ) : (
+                      <video
+                        key={selectedVideoId}
+                        controls
+                        className="w-full h-full"
+                        controlsList="nodownload"
+                      >
+                        <source
+                          src={getVideoUrl(selectedVideo?.video_url)}
+                          type="video/mp4"
+                        />
+                        Sizning brauzseringiz video tegini qo'llab-quvvatlamaydi.
+                      </video>
+                    )}
                   </div>
                 ) : (
                   <div
@@ -321,6 +332,12 @@ export default function StudentMyGroupLessonHomework() {
                 </div>
                 <span className="text-sm font-semibold text-amber-600 dark:text-amber-500">
                   Ball: {homeworkData?.homeworkResult?.grade ?? 0}
+                  {homeworkData?.homeworkResult?.raw_grade != null &&
+                    homeworkData.homeworkResult.raw_grade !== homeworkData.homeworkResult.grade && (
+                      <span className="ml-1 text-xs font-normal text-red-500">
+                        ({homeworkData.homeworkResult.raw_grade} − {LATE_PENALTY_PERCENT}% kechikish)
+                      </span>
+                    )}
                 </span>
               </div>
 
@@ -345,8 +362,14 @@ export default function StudentMyGroupLessonHomework() {
                       <div className="bg-amber-50 dark:bg-amber-950/20 px-6 py-3 rounded-lg text-amber-800 dark:text-amber-200 text-xs font-medium flex items-center gap-1.5 self-start sm:self-auto">
                         <WarningIcon className="text-amber-500" style={{ fontSize: 16 }} />
                         <span>
-                          Uyga vazifa muddati: {homework.created_at ? formatDateUz(new Date(homework.created_at).getTime() + 2 * 86400000, true) : "—"}
+                          Uyga vazifa muddati: {deadlineOf(homework) ? formatDateUz(deadlineOf(homework).getTime(), true) : "—"}
                         </span>
+                        {(() => {
+                          const left = timeLeft(deadlineOf(homework));
+                          return left.text && !homeworkData?.studentAnswer ? (
+                            <span className={`ml-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${TONE_CLS[left.tone]}`}>{left.text}</span>
+                          ) : null;
+                        })()}
                       </div>
 
                       <span className="text-xs font-medium text-gray-500 dark:text-gray-400">
@@ -421,6 +444,11 @@ export default function StudentMyGroupLessonHomework() {
                         )}
 
                         <div className="text-right mt-4 text-xs text-gray-400 dark:text-gray-500">
+                          {homeworkData.studentAnswer.late_minutes > 0 && (
+                            <span className="mr-2 rounded-full bg-red-50 px-2 py-0.5 font-semibold text-red-600">
+                              ⏰ {lateText(homeworkData.studentAnswer.late_minutes)}
+                            </span>
+                          )}
                           {formatTimeFirstUz(homeworkData.studentAnswer.created_at)}
                         </div>
                       </div>

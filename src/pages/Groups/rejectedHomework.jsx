@@ -6,6 +6,7 @@ import WarningAmberIcon from "@mui/icons-material/WarningAmber";
 import KeyboardArrowDownIcon from "@mui/icons-material/KeyboardArrowDown";
 import KeyboardArrowUpIcon from "@mui/icons-material/KeyboardArrowUp";
 import api from "../../services/axios";
+import { LATE_PENALTY_PERCENT, deadlineOf, lateDuration, lateMinutesOf } from "../../utils/homeworkDeadline";
 
 // Date time formatter matching the mockup format (e.g. 10 Iyun, 2026 23:36)
 function formatDateTime(dateStr) {
@@ -232,22 +233,17 @@ export default function RejectedHomework() {
               const files = parseFiles(studentDetail?.file);
               const hasFile = files.length > 0;
               const sentAt = studentDetail?.created_at || student.sent_at;
-              const homeworkCreatedAt = studentDetail?.homework?.created_at || homework?.created_at;
               const grade = studentDetail?.homeworkResult?.grade;
-
-              // Calculate late penalty warning + effective grade after penalty
-              let lateWarning = null;
-              let effectiveGrade = grade ?? null;
-              if (homeworkCreatedAt && sentAt && grade) {
-                const deadlineTime = new Date(homeworkCreatedAt).getTime() + 20 * 60 * 60 * 1000;
-                const submittedTime = new Date(sentAt).getTime();
-                if (submittedTime > deadlineTime) {
-                  const diffMs = submittedTime - deadlineTime;
-                  const hoursLate = Math.ceil(diffMs / (1000 * 60 * 60));
-                  effectiveGrade = Math.round(grade * 0.9);
-                  lateWarning = `${hoursLate} soatdan kechikib topshirilgani uchun qo'yilgan ${grade} ball 10 % ga kamaytirildi.`;
-                }
-              }
+              // Kechikkan javob: baho bazada avtomatik 10% kamaytirilgan (grade), ustoz qo'ygani — raw_grade
+              const res = studentDetail?.homeworkResult;
+              const lateMin = res?.late_minutes || studentDetail?.late_minutes || lateMinutesOf(sentAt, deadlineOf(studentDetail?.homework || homework));
+              const penalized = res?.raw_grade != null && res.raw_grade !== res.grade;
+              const lateWarning = lateMin > 0
+                ? penalized
+                  ? `⏰ Muddatdan ${lateDuration(lateMin)} kechikib topshirilgan: ustoz ${res.raw_grade} qo'ydi, −${LATE_PENALTY_PERCENT}% → ${res.grade} ball.`
+                  : `⏰ Muddatdan ${lateDuration(lateMin)} kechikib topshirilgan.`
+                : null;
+              const effectiveGrade = grade ?? null;
 
               // Calculate gamification stats based on effective (penalized) grade
               const displayGrade = effectiveGrade ?? "—";

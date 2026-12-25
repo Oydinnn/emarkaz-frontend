@@ -18,6 +18,7 @@ export const KIND_LABEL = {
   MANUAL: "Qo'lda",
   PURCHASE: "Do'kon",
   EXAM: "Imtihon",
+  HOMEWORK: "Uy ishi",
 };
 
 export const bonusDate = (iso) => {

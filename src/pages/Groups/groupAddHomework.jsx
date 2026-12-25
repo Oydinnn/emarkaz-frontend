@@ -16,6 +16,8 @@ import InsertLinkIcon from "@mui/icons-material/InsertLink";
 import Alert from "@mui/material/Alert";
 import Snackbar from "@mui/material/Snackbar";
 import api from "../../services/axios";
+import DeadlinePicker from "./DeadlinePicker";
+import { localInputToIso } from "../../utils/homeworkDeadline";
 
 const toolbarIcons = [
   { label: "B", icon: <FormatBoldIcon fontSize="inherit" /> },
@@ -40,6 +42,8 @@ export default function GroupAddHomework() {
   const [selectedLesson, setSelectedLesson] = useState("");
   const [description, setDescription] = useState("");
   const [file, setFile] = useState(null);
+  const [deadlineMode, setDeadlineMode] = useState("24h");
+  const [deadlineCustom, setDeadlineCustom] = useState("");
   const [loading, setLoading] = useState(false);
   const [successOpen, setSuccessOpen] = useState(false);
 
@@ -76,10 +80,18 @@ export default function GroupAddHomework() {
       return;
     }
 
+    if (deadlineMode === "custom" && !deadlineCustom) {
+      alert("Muddat sanasini tanlang");
+      return;
+    }
+
     const fd = new FormData();
     fd.append("lesson_id", selectedLesson);
     fd.append("group_id", id);
-    fd.append("title", selectedLessonTitle);
+    // Ustoz yozgan izoh — vazifa matni; bo'sh bo'lsa mavzu nomi
+    fd.append("title", description.trim() || selectedLessonTitle);
+    fd.append("deadline_mode", deadlineMode);
+    if (deadlineMode === "custom") fd.append("deadline", localInputToIso(deadlineCustom));
     if (file) fd.append("file", file);
 
     setLoading(true);
@@ -171,10 +183,23 @@ export default function GroupAddHomework() {
             <textarea
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className="h-[38px] w-full resize-none bg-white px-3 py-2 text-[13px] text-gray-800 outline-none dark:bg-slate-900 dark:text-white"
+              placeholder="Vazifa matni: nima qilish kerak"
+              className="h-[90px] w-full resize-none bg-white px-3 py-2 text-[13px] text-gray-800 outline-none dark:bg-slate-900 dark:text-white"
             />
           </div>
         </label>
+
+        <div className="mb-7">
+          <span className="mb-2 block text-[13px] font-bold text-gray-800 dark:text-white">
+            <span className="text-red-500">*</span> Topshirish muddati
+          </span>
+          <DeadlinePicker
+            mode={deadlineMode}
+            custom={deadlineCustom}
+            onMode={setDeadlineMode}
+            onCustom={setDeadlineCustom}
+          />
+        </div>
 
         <label className="mb-7 flex h-9 w-full cursor-pointer items-center justify-center gap-2 rounded-md border border-dashed border-gray-200 bg-white text-[13px] font-medium text-[#4a5568] transition-colors hover:border-[#1f39a1]/30 hover:bg-[#f0f4ff]/60 hover:text-[#1f39a1] dark:border-slate-700 dark:bg-slate-900 dark:text-gray-400 dark:hover:border-blue-500/30 dark:hover:bg-slate-700/50 dark:hover:text-blue-400">
           <CloudUploadOutlinedIcon sx={{ fontSize: 16 }} />

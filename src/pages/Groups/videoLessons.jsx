@@ -1,8 +1,11 @@
 import { useEffect, useState } from "react";
 import PlayArrowIcon from "@mui/icons-material/PlayArrow";
-import MoreVertIcon from "@mui/icons-material/MoreVert";
+import DeleteOutlineIcon from "@mui/icons-material/DeleteOutlineOutlined";
+import YouTubeIcon from "@mui/icons-material/YouTube";
 import api from "../../services/axios";
 import AddVideolesson from "./AddVideolesson";
+import VideoPlayer from "./VideoPlayer";
+import { youtubeId } from "../../utils/homeworkDeadline";
 
 function formatDate(dateStr) {
   if (!dateStr) return "—";
@@ -38,6 +41,22 @@ export default function VideoLessons({ guruh }) {
   const [loading, setLoading] = useState(true);
   const [activeVideo, setActiveVideo] = useState(null);
   const [isUploadOpen, setIsUploadOpen] = useState(false);
+  const [deleting, setDeleting] = useState(null);
+  const [deleteError, setDeleteError] = useState("");
+
+  const removeVideo = () => {
+    setDeleteError("");
+    api
+      .delete(`/files/video/${deleting.id}`)
+      .then(() => {
+        setDeleting(null);
+        fetchVideos();
+      })
+      .catch((e) => {
+        const m = e?.response?.data?.message;
+        setDeleteError(Array.isArray(m) ? m.join(", ") : m || "Xatolik yuz berdi");
+      });
+  };
 
   const fetchVideos = () => {
     if (!guruh?.id) return;
@@ -114,7 +133,11 @@ export default function VideoLessons({ guruh }) {
                       onClick={() => setActiveVideo(video)}
                       className="inline-flex items-center gap-2 text-sm font-semibold text-[#1f39a1] hover:text-[#162870] hover:underline cursor-pointer truncate max-w-full text-left"
                     >
-                      <PlayArrowIcon style={{ fontSize: 18 }} />
+                      {youtubeId(video.video_url) ? (
+                        <YouTubeIcon style={{ fontSize: 18, color: "#ff0000" }} />
+                      ) : (
+                        <PlayArrowIcon style={{ fontSize: 18 }} />
+                      )}
                       <span className="truncate">{video.originalname || video.video_url || "—"}</span>
                     </button>
                   </div>
@@ -132,7 +155,7 @@ export default function VideoLessons({ guruh }) {
                     {formatDate(video.lesson?.created_at)}
                   </div>
                   <div className="w-28 text-center text-sm font-semibold text-[#4a5568]">
-                    {formatSize(video.size_mb)}
+                    {youtubeId(video.video_url) ? "YouTube" : formatSize(video.size_mb)}
                   </div>
                   <div className="w-36 text-center text-sm font-medium text-[#4a5568]">
                     {formatDate(video.created_at)}
@@ -140,10 +163,12 @@ export default function VideoLessons({ guruh }) {
                   <div className="w-20 flex justify-center">
                     <button
                       type="button"
-                      aria-label="Amallar"
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-md text-gray-400 hover:bg-gray-100 hover:text-gray-600 transition-colors"
+                      aria-label="O'chirish"
+                      title="O'chirish"
+                      onClick={() => { setDeleteError(""); setDeleting(video); }}
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-md text-gray-400 hover:bg-red-50 hover:text-red-500 transition-colors"
                     >
-                      <MoreVertIcon style={{ fontSize: 18 }} />
+                      <DeleteOutlineIcon style={{ fontSize: 18 }} />
                     </button>
                   </div>
                 </div>
@@ -163,6 +188,23 @@ export default function VideoLessons({ guruh }) {
         onClose={() => setIsUploadOpen(false)}
         onUploaded={fetchVideos}
       />
+
+      {deleting && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => setDeleting(null)}>
+          <div className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-xl" onClick={(e) => e.stopPropagation()}>
+            <h3 className="mb-2 text-lg font-semibold text-gray-800">Videoni o'chirish</h3>
+            <p className="text-sm text-gray-600">
+              <b>{deleting.originalname}</b> o'chiriladi. O'quvchilar uni endi ko'rmaydi.
+              {youtubeId(deleting.video_url) && " YouTube'dagi video o'zi o'chmaydi."}
+            </p>
+            {deleteError && <div className="mt-2 text-sm text-red-600">{deleteError}</div>}
+            <div className="mt-4 flex justify-end gap-2">
+              <button onClick={() => setDeleting(null)} className="rounded-lg border border-gray-200 px-4 py-2 text-sm text-gray-700">Bekor</button>
+              <button onClick={removeVideo} className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white">O'chirish</button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Video Player Modal */}
       {activeVideo && (
@@ -184,12 +226,7 @@ export default function VideoLessons({ guruh }) {
 
             {/* Modal Content - Video Player */}
             <div className="bg-black flex-1 flex items-center justify-center p-1">
-              <video
-                src={getVideoUrl(activeVideo.video_url)}
-                controls
-                autoPlay
-                className="w-full h-auto max-h-[70vh] rounded-b-xl"
-              />
+              <VideoPlayer url={activeVideo.video_url} fileSrc={getVideoUrl(activeVideo.video_url)} className="rounded-b-xl" />
             </div>
           </div>
         </div>

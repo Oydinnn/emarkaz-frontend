@@ -13,6 +13,8 @@ import Examination from "./Examination";
 import LessonPlan from "./LessonPlan";
 import GroupLessonDay from "./GroupLessonDay";
 import JournalTab, { monthKeyOf } from "./JournalTab";
+import { HomeworkDeleteModal, HomeworkEditModal } from "./HomeworkEditModal";
+import { TONE_CLS, deadlineOf, timeLeft } from "../../utils/homeworkDeadline";
 
 // ─── Sub-tablar ─────────────────────────────────────────────────
 const SUB_TABS = [
@@ -70,13 +72,6 @@ function formatDate(dateStr) {
   return `${day} ${mon}, ${year}`;
 }
 
-function addHours(dateStr, hours) {
-  if (!dateStr) return null;
-  const date = new Date(dateStr);
-  if (Number.isNaN(date.getTime())) return null;
-  date.setHours(date.getHours() + hours);
-  return date.toISOString();
-}
 
 function getStudentCount(summary) {
   return summary.studentsInGroup ?? summary.existStudentInGroup ?? 0;
@@ -107,7 +102,7 @@ function mapLessonsToHomeworkRows(groupLessons) {
 }
 
 // ─── Darsliklar jadvali ─────────────────────────────────────────
-function LessonsTable({ lessons, loading, summary, groupId, groupsBase }) {
+function LessonsTable({ lessons, loading, summary, groupId, groupsBase, onEdit, onDelete }) {
   const navigate = useNavigate();
 
   if (loading) {
@@ -191,11 +186,15 @@ function LessonsTable({ lessons, loading, summary, groupId, groupsBase }) {
                     {formatDateTime(lesson.created_at)}
                   </div>
                   <div className="w-36 text-center text-xs text-gray-500 whitespace-pre-line leading-tight">
-                    {formatDateTime(
-                      lesson.due_at ||
-                      lesson.deadline ||
-                      addHours(lesson.created_at, 20),
-                    )}
+                    {formatDateTime(deadlineOf(lesson))}
+                    {(() => {
+                      const left = timeLeft(deadlineOf(lesson));
+                      return left.text ? (
+                        <span className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[10px] font-semibold ${TONE_CLS[left.tone]}`}>
+                          {left.text}
+                        </span>
+                      ) : null;
+                    })()}
                   </div>
                   <div className="w-28 text-center text-xs text-gray-500">
                     {formatDate(lesson.lesson_created_at)}
@@ -219,7 +218,7 @@ function LessonsTable({ lessons, loading, summary, groupId, groupsBase }) {
                       type="button"
                       aria-label="Tahrirlash"
                       title="Tahrirlash"
-                      onClick={(e) => e.stopPropagation()}
+                      onClick={(e) => { e.stopPropagation(); onEdit(lesson); }}
                       className="inline-flex h-8 w-8 items-center justify-center rounded-md text-gray-400 transition-colors hover:bg-[#f0f4ff] hover:text-[#1f39a1]"
                     >
                       <EditIcon style={{ fontSize: 20 }} />
@@ -227,9 +226,10 @@ function LessonsTable({ lessons, loading, summary, groupId, groupsBase }) {
                     <button
                       type="button"
                       aria-label="O'chirish"
-                      title="O'chirish"
-                      onClick={(e) => e.stopPropagation()}
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-md text-gray-400 transition-colors hover:bg-red-50 hover:text-red-500"
+                      title={(lesson.answers_count ?? 0) > 0 ? "Javob yuborilgan — o'chirib bo'lmaydi, tahrirlash mumkin" : "O'chirish"}
+                      disabled={(lesson.answers_count ?? 0) > 0}
+                      onClick={(e) => { e.stopPropagation(); onDelete(lesson); }}
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-md text-gray-400 transition-colors hover:bg-red-50 hover:text-red-500 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-gray-400"
                     >
                       <DeleteIcon style={{ fontSize: 20 }} />
                     </button>
@@ -260,6 +260,10 @@ export default function GroupLessons({ guruh }) {
   const [lessons, setLessons] = useState([]);
   const [summary, setSummary] = useState({});
   const [loading, setLoading] = useState(true);
+  const [editHw, setEditHw] = useState(null);
+  const [deleteHw, setDeleteHw] = useState(null);
+  const [hwReload, setHwReload] = useState(0);
+  const [hwToast, setHwToast] = useState("");
   const [journalMonth, setJournalMonth] = useState(() => monthKeyOf());
   // Dashboard jadvalidan kelganda (?day=YYYY-MM-DD) o'sha kungi dars darhol ochiladi
   const [openDay, setOpenDay] = useState(() => {
@@ -293,7 +297,19 @@ export default function GroupLessons({ guruh }) {
         setSummary({});
       })
       .finally(() => setLoading(false));
-  }, [guruh?.id]);
+  }, [guruh?.id, hwReload]);
+
+  useEffect(() => {
+    if (!hwToast) return;
+    const t = setTimeout(() => setHwToast(""), 3000);
+    return () => clearTimeout(t);
+  }, [hwToast]);
+  const afterHwChange = (msg) => {
+    setEditHw(null);
+    setDeleteHw(null);
+    setHwToast(msg || "Saqlandi");
+    setHwReload((x) => x + 1);
+  };
 
   // Jurnaldan sana bosilganda: o'sha kunning dars sahifasi (yo'qlama shu yerda tahrirlanadi)
   if (openDay) {
@@ -351,6 +367,8 @@ export default function GroupLessons({ guruh }) {
           summary={summary}
           groupId={guruh.id}
           groupsBase={groupsBase}
+          onEdit={setEditHw}
+          onDelete={setDeleteHw}
         />
       )}
       {activeSubTab === "plan" && <LessonPlan guruh={guruh} />}
@@ -361,9 +379,16 @@ export default function GroupLessons({ guruh }) {
           summary={summary}
           groupId={guruh.id}
           groupsBase={groupsBase}
+          onEdit={setEditHw}
+          onDelete={setDeleteHw}
         />
       )}
       {activeSubTab === "videos" && <VideoLessons guruh={guruh} />}
+      {editHw && <HomeworkEditModal homework={editHw} onClose={() => setEditHw(null)} onSaved={afterHwChange} />}
+      {deleteHw && <HomeworkDeleteModal homework={deleteHw} onClose={() => setDeleteHw(null)} onDeleted={afterHwChange} />}
+      {hwToast && (
+        <div className="fixed bottom-6 left-1/2 z-[60] -translate-x-1/2 rounded-xl bg-gray-900 px-4 py-2 text-sm text-white shadow-lg">{hwToast}</div>
+      )}
       {activeSubTab === "exams" && <Examination guruh={guruh} />}
       {activeSubTab === "journal" && (
         <JournalTab

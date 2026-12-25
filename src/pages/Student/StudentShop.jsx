@@ -165,7 +165,7 @@ export default function StudentShop() {
               {(data?.rules || []).map((r) => (
                 <li key={r.text} className="flex items-center justify-between gap-3 text-sm">
                   <span className="text-gray-600 dark:text-gray-300">{r.text}</span>
-                  <span className="shrink-0 font-semibold text-emerald-600">+{fmtBonus(r.amount)}</span>
+                  <span className="shrink-0 font-semibold text-emerald-600">{r.amount_text || `+${fmtBonus(r.amount)}`}</span>
                 </li>
               ))}
             </ul>

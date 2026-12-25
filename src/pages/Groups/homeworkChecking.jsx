@@ -8,6 +8,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import ArrowBackIosNewIcon from "@mui/icons-material/ArrowBackIosNew";
 import api from "../../services/axios";
+import { TONE_CLS, deadlineOf, lateMinutesOf, lateText, timeLeft } from "../../utils/homeworkDeadline";
 
 const TABS = [
   { key: "pending", label: "Kutayotganlar", statuses: ["PENDING"] },
@@ -42,13 +43,6 @@ function formatDateTime(dateStr) {
   return `${day} ${month}, ${year} ${hours}:${minutes}`;
 }
 
-function addHours(dateStr, hours) {
-  if (!dateStr) return null;
-  const date = new Date(dateStr);
-  if (Number.isNaN(date.getTime())) return null;
-  date.setHours(date.getHours() + hours);
-  return date.toISOString();
-}
 
 function normalizeList(payload) {
   const data = payload?.data ?? payload ?? [];
@@ -169,8 +163,14 @@ export default function HomeworkChecking() {
               Tugash vaqti
             </p>
             <h2 className="text-xl font-bold text-gray-900">
-              {formatDateTime(addHours(homework?.created_at, 20))}
+              {formatDateTime(deadlineOf(homework))}
             </h2>
+            {(() => {
+              const left = timeLeft(deadlineOf(homework));
+              return left.text ? (
+                <span className={`mt-2 inline-block rounded-full px-3 py-1 text-xs font-semibold ${TONE_CLS[left.tone]}`}>{left.text}</span>
+              ) : null;
+            })()}
           </div>
         </div>
 
@@ -239,7 +239,15 @@ export default function HomeworkChecking() {
                       }`}
                   >
                     <div>{student.full_name || "—"}</div>
-                    <div>{formatDateTime(student.sent_at || student.created_at)}</div>
+                    <div>
+                      {formatDateTime(student.sent_at || student.created_at)}
+                      {(() => {
+                        const lh = student.late_minutes ?? lateMinutesOf(student.sent_at || student.created_at, deadlineOf(homework));
+                        return lh > 0 ? (
+                          <span className="ml-2 rounded-full bg-red-50 px-2 py-0.5 text-xs font-semibold text-red-600">⏰ {lateText(lh)}</span>
+                        ) : null;
+                      })()}
+                    </div>
                   </div>
                 ))}
               </div>

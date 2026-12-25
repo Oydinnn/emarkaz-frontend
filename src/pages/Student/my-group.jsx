@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import { deadlineOf } from "../../utils/homeworkDeadline";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import KeyboardArrowDownIcon from "@mui/icons-material/KeyboardArrowDown";
@@ -119,8 +120,8 @@ export default function StudentMyGroup() {
     if (noDeadlineA && !noDeadlineB) return 1;
     if (!noDeadlineA && noDeadlineB) return -1;
     if (noDeadlineA && noDeadlineB) return 0;
-    const da = new Date(a.created_at || 0).getTime() + 2 * 86400000;
-    const db = new Date(b.created_at || 0).getTime() + 2 * 86400000;
+    const da = deadlineOf(a)?.getTime() ?? 0;
+    const db = deadlineOf(b)?.getTime() ?? 0;
     return sortOrder === "asc" ? da - db : db - da;
   });
 
@@ -135,7 +136,7 @@ export default function StudentMyGroup() {
 
   const deadline = (lesson) =>
     lesson.status !== "berilmagan"
-      ? formatDateUz(new Date(lesson.created_at).getTime() + 2 * 86400000, true)
+      ? formatDateUz(deadlineOf(lesson)?.getTime(), true)
       : "-";
 
   const currentOption =

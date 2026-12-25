@@ -5,6 +5,7 @@ import InfoIcon from "@mui/icons-material/Info";
 import CloudUploadIcon from "@mui/icons-material/CloudUpload";
 import MicIcon from "@mui/icons-material/Mic";
 import api from "../../services/axios";
+import { LATE_PENALTY_PERCENT, lateDuration, penalizedGrade } from "../../utils/homeworkDeadline";
 
 function formatDateTime(dateStr) {
   if (!dateStr) return "—";
@@ -415,6 +416,18 @@ export default function HomeworkPending() {
                     </span>
                   </div>
                 </div>
+
+                {/* Kechikkan javob: baho avtomatik 10% kamayadi */}
+                {(studentResult?.late_minutes ?? 0) > 0 && (
+                  <div className="mt-4 rounded-xl border border-red-100 bg-red-50 p-4 text-sm text-red-700">
+                    ⏰ Javob muddatdan <b>{lateDuration(studentResult.late_minutes)}</b> kechikib yuborilgan.
+                    Baho avtomatik {LATE_PENALTY_PERCENT}% kamayadi:{" "}
+                    <b>{grade} → {penalizedGrade(grade, studentResult.late_minutes)}</b> ball.
+                    <span className="mt-1 block text-xs text-red-600/80">
+                      Qabul qilindi / qaytarildi — siz qo'ygan baho ({grade}) bo'yicha hal qilinadi.
+                    </span>
+                  </div>
+                )}
 
                 {/* Drag & Drop Visual (Mockup representation) */}
                 <div className="mt-6 space-y-3">
