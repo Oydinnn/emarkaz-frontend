@@ -1,4 +1,5 @@
 import TopFive from "../Rating/TopFive";
+import TeacherTrialsCard from "../Leads/TeacherTrialsCard";
 import { useState, useEffect } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { useLanguage } from "../../contexts/LanguageContext";
@@ -264,6 +265,9 @@ export default function TeacherGroups() {
             {t("teacher_groups_title") || "Mening guruhlarim"}
           </h1>
         </div>
+
+        {/* Probniyga yozilgan yangi o'quvchilar */}
+        <TeacherTrialsCard />
 
         {/* Oyning top-5 talabasi */}
         <TopFive ratingLink="/teacher/rating" />

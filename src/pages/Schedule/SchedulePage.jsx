@@ -6,6 +6,8 @@ import { useAuth } from "../../contexts/AuthContext";
 import CloseIcon from "@mui/icons-material/Close";
 import AddIcon from "@mui/icons-material/Add";
 import SearchIcon from "@mui/icons-material/Search";
+import TravelExploreIcon from "@mui/icons-material/TravelExplore";
+import FreeSlotModal from "./FreeSlotModal";
 import {
   BUSY_COLOR, BUSY_PRESETS, DAYS, ROW_H, SLOT, courseColor, errText, gridRange, layoutDay, shortPhone, toMin, toTime,
 } from "./scheduleUtils";
@@ -222,6 +224,7 @@ export default function SchedulePage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [adding, setAdding] = useState(false);
+  const [finding, setFinding] = useState(false);
   const [busyOpen, setBusyOpen] = useState(null);
   const [saving, setSaving] = useState(false);
   const [modalError, setModalError] = useState("");
@@ -299,6 +302,14 @@ export default function SchedulePage() {
         </div>
         <div className="flex flex-col sm:flex-row gap-2 sm:items-center">
           {admin && <TeacherPicker teachers={teachers} value={teacherId} onChange={pickTeacher} />}
+          {admin && (
+            <button
+              onClick={() => setFinding(true)}
+              className="flex items-center justify-center gap-1 px-4 py-2 rounded-xl border border-[#1f39a1] text-[#1f39a1] dark:text-blue-300 dark:border-blue-400 text-sm font-medium whitespace-nowrap"
+            >
+              <TravelExploreIcon fontSize="small" /> Bo'sh vaqt topish
+            </button>
+          )}
           {(!admin || teacherId) && (
             <button
               onClick={() => { setModalError(""); setAdding(true); }}
@@ -386,6 +397,10 @@ export default function SchedulePage() {
         </>
       )}
 
+      {finding && (
+        <FreeSlotModal teachers={teachers} onClose={() => setFinding(false)}
+          onPick={(id) => { setFinding(false); pickTeacher(id); }} />
+      )}
       {adding && <AddBusyModal onClose={() => setAdding(false)} onSave={saveBusy} saving={saving} error={modalError} />}
       {busyOpen && (
         <BusyInfoModal item={busyOpen} onClose={() => setBusyOpen(null)} onDelete={deleteBusy} saving={saving} error={modalError} />

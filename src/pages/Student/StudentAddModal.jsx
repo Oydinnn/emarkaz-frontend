@@ -56,8 +56,13 @@ function ageFromDate(value) {
   return age;
 }
 
-export default function StudentAddModal({ open, onClose, onSave }) {
-  const [form, setForm] = useState(INITIAL_FORM);
+// initial (ixtiyoriy): { form: { full_name, phone, ... }, groups: [id] } — masalan, arizadan probniyga yozishda
+export default function StudentAddModal({ open, onClose, onSave, initial }) {
+  const [form, setForm] = useState(() => {
+    const f = { ...INITIAL_FORM, ...(initial?.form || {}) };
+    if (f.full_name && !f.username) f.username = suggestUsername(f.full_name);
+    return f;
+  });
   const [saving, setSaving] = useState(false);
   const [photoPreview, setPhotoPreview] = useState(null);
   // Login qo'lda o'zgartirilgan bo'lsa, FIO'dan avtomatik taklif qilinmaydi
@@ -65,7 +70,7 @@ export default function StudentAddModal({ open, onClose, onSave }) {
 
   // Guruh modal
   const [groups, setGroups] = useState([]);
-  const [selectedGroups, setSelectedGroups] = useState([]);
+  const [selectedGroups, setSelectedGroups] = useState(() => initial?.groups || []);
   const [tempSelectedGroups, setTempSelectedGroups] = useState([]);
   const [isGroupModalOpen, setIsGroupModalOpen] = useState(false);
   const [groupSearch, setGroupSearch] = useState("");

@@ -606,6 +606,14 @@ export default function JournalTab({ guruh, month, onMonthChange, onOpenDay }) {
                           arxiv
                         </span>
                       )}
+                      {s.trial_planned !== null && s.trial_planned !== undefined && !s.archived && (
+                        <span
+                          className="block text-[11px] font-medium text-purple-700"
+                          title="Arizadan probniyga yozilgan. Dars kuni unga P belgisini qo'ying"
+                        >
+                          Probniy{s.trial_planned ? ` · ${s.trial_planned.slice(8, 10)}.${s.trial_planned.slice(5, 7)}` : ""}
+                        </span>
+                      )}
                       {/* Shu oyda qo'shilgan bo'lsa: qachondan va qayerdan */}
                       {s.joined_at && s.joined_at.slice(0, 7) === month && (
                         <span className="block text-[11px] font-normal text-blue-600">

@@ -5,6 +5,7 @@ import Logo from "../assets/imgs/logo.png";
 // MUI Icons import
 import HomeIcon from "@mui/icons-material/Home";
 import CalendarViewWeekIcon from "@mui/icons-material/CalendarViewWeek";
+import PersonAddAlt1Icon from "@mui/icons-material/PersonAddAlt1";
 import SchoolIcon from "@mui/icons-material/School";
 import GroupIcon from "@mui/icons-material/Group";
 import PersonIcon from "@mui/icons-material/Person";
@@ -112,6 +113,7 @@ export default function Sidebar() {
     { id: "shop", name: "Do'kon", icon: StorefrontIcon, path: "/shop", badge: shopPending },
     { id: "rating", name: "Reyting", icon: LeaderboardIcon, path: "/rating" },
     { id: "team", name: "Jamoamiz", icon: Diversity3Icon, path: "/team" },
+    { id: "leads", name: "Arizalar", icon: PersonAddAlt1Icon, path: "/leads" },
     { id: "schedule", name: "Ustozlar grafigi", icon: CalendarViewWeekIcon, path: "/schedule" },
     ...(isOwner
       ? [
