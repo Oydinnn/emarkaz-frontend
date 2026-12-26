@@ -8,6 +8,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import ArrowBackIosNewIcon from "@mui/icons-material/ArrowBackIosNew";
 import api from "../../services/axios";
+import { htmlToPlain } from "../../components/richTextUtils";
 import { TONE_CLS, deadlineOf, lateMinutesOf, lateText, timeLeft } from "../../utils/homeworkDeadline";
 
 const TABS = [
@@ -147,15 +148,15 @@ export default function HomeworkChecking() {
         className="mb-7 inline-flex items-center gap-3 text-2xl font-bold text-gray-900 transition-colors hover:text-[#1f39a1]"
       >
         <ArrowBackIosNewIcon sx={{ fontSize: 18, color: "#9ca3af" }} />
-        {homework?.topic || homework?.title || "Uyga vazifa"}
+        <span className="line-clamp-1 text-left">{homework?.topic || htmlToPlain(homework?.title) || "Uyga vazifa"}</span>
       </button>
 
       <div className="overflow-hidden rounded-xl border border-gray-200 bg-white">
         <div className="grid grid-cols-1 gap-8 border-b border-gray-100 bg-gray-50/30 p-6 sm:grid-cols-2">
           <div>
             <p className="mb-3 text-sm font-semibold text-gray-500">Mavzu</p>
-            <h1 className="text-xl font-bold text-gray-900">
-              {homework?.topic || homework?.title || "—"}
+            <h1 className="line-clamp-3 text-xl font-bold text-gray-900">
+              {homework?.topic || htmlToPlain(homework?.title) || "—"}
             </h1>
           </div>
           <div>

@@ -6,6 +6,7 @@ import WarningAmberIcon from "@mui/icons-material/WarningAmber";
 import KeyboardArrowDownIcon from "@mui/icons-material/KeyboardArrowDown";
 import KeyboardArrowUpIcon from "@mui/icons-material/KeyboardArrowUp";
 import api from "../../services/axios";
+import RichText from "../../components/RichText";
 import { LATE_PENALTY_PERCENT, deadlineOf, lateDuration, lateMinutesOf } from "../../utils/homeworkDeadline";
 
 // Date time formatter matching the mockup format (e.g. 10 Iyun, 2026 23:36)
@@ -217,9 +218,7 @@ export default function RejectedHomework() {
             <span className="block text-xs font-bold uppercase tracking-wider text-gray-400 mb-1.5">
               Izoh:
             </span>
-            <p className="text-sm font-semibold text-gray-700 leading-relaxed font-sans">
-              {homework?.topic || homework?.title || "Uy vazifasi izohi"}
-            </p>
+            <RichText value={homework?.title || homework?.topic || "—"} className="text-sm text-gray-700" />
           </div>
         </div>
 

@@ -5,6 +5,7 @@ import InfoIcon from "@mui/icons-material/Info";
 import CloudUploadIcon from "@mui/icons-material/CloudUpload";
 import MicIcon from "@mui/icons-material/Mic";
 import api from "../../services/axios";
+import RichText from "../../components/RichText";
 import { LATE_PENALTY_PERCENT, lateDuration, penalizedGrade } from "../../utils/homeworkDeadline";
 
 function formatDateTime(dateStr) {
@@ -208,9 +209,7 @@ export default function HomeworkPending() {
               <span className="block text-xs font-bold uppercase tracking-wider text-gray-400 mb-1.5">
                 Izoh:
               </span>
-              <p className="text-sm font-semibold text-gray-700 leading-relaxed">
-                {homeworkState?.topic || homeworkState?.title || "Homework tekshirish qismini qilish backend"}
-              </p>
+              <RichText value={homeworkState?.title || homeworkState?.topic || "—"} className="text-sm text-gray-700" />
             </div>
           </div>
 

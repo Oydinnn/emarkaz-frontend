@@ -8,6 +8,7 @@ export function htmlToPlain(s) {
   const text = String(s || "");
   if (!looksLikeHtml(text)) return text.trim();
   const div = document.createElement("div");
-  div.innerHTML = DOMPurify.sanitize(text);
-  return (div.textContent || "").replace(/\u00a0/g, " ").trim();
+  // bloklar orasida bo'sh joy qolsin (aks holda so'zlar yopishib qoladi)
+  div.innerHTML = DOMPurify.sanitize(text).replace(/<\/(p|h[12]|li|blockquote|pre|div)>|<br\s*\/?>/gi, "$& ");
+  return (div.textContent || "").replace(/\u00a0/g, " ").replace(/\s+/g, " ").trim();
 }
