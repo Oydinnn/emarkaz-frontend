@@ -7,6 +7,7 @@ import SchoolIcon from "@mui/icons-material/School";
 import PersonIcon from "@mui/icons-material/Person";
 import AddIcon from "@mui/icons-material/Add";
 import ArchiveIcon from "@mui/icons-material/Archive";
+import SearchIcon from "@mui/icons-material/Search";
 import MoreVertIcon from "@mui/icons-material/MoreVert";
 import EditIcon from "@mui/icons-material/Edit";
 import DeleteIcon from "@mui/icons-material/Delete";
@@ -938,6 +939,9 @@ export default function Groups() {
   const [modalOchiq, setModalOchiq] = useState(false);
   const [aktifTab, setAktifTab] = useState("guruhlar");
   const [guruhlar, setGuruhlar] = useState([]);
+  // Qidiruv: guruh nomi, kurs, ustoz yoki xona bo'yicha; kurs filtri
+  const [qidiruv, setQidiruv] = useState("");
+  const [kursFiltr, setKursFiltr] = useState("");
   const [ochiqMenu, setOchiqMenu] = useState(null);
   const [tahrirlashModal, setTahrirlashModal] = useState(false);
   const [tanlangan, setTanlangan] = useState(null); // tahrirlash uchun guruh
@@ -996,6 +1000,18 @@ export default function Groups() {
     }
   };
 
+
+  const kurslar = [...new Set(guruhlar.map((g) => g.course).filter(Boolean))].sort((x, y) => x.localeCompare(y));
+  const soz = qidiruv.trim().toLowerCase();
+  const korinadigan = guruhlar.filter((g) => {
+    if (kursFiltr && g.course !== kursFiltr) return false;
+    if (!soz) return true;
+    const matn = [g.name, g.course, g.room, ...(g.teachers ?? []).map((t) => t.full_name)]
+      .filter(Boolean)
+      .join(" ")
+      .toLowerCase();
+    return matn.includes(soz);
+  });
 
   // Tab o'zgarganda — mos statusdagi guruhlarni yuklaymiz
   useEffect(() => {
@@ -1164,6 +1180,42 @@ export default function Groups() {
           />
         </div>
 
+        {/* ── Qidiruv va kurs filtri ── */}
+        <div className="flex flex-col sm:flex-row gap-3 mb-4">
+          <div className="relative flex-1">
+            <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" style={{ fontSize: 20 }} />
+            <input
+              type="text"
+              value={qidiruv}
+              onChange={(e) => setQidiruv(e.target.value)}
+              placeholder="Guruh, kurs, ustoz yoki xona bo'yicha qidirish..."
+              className="w-full pl-10 pr-9 py-2.5 rounded-xl border border-gray-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-[#1f39a1]/30"
+            />
+            {qidiruv && (
+              <button
+                type="button"
+                onClick={() => setQidiruv("")}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                title="Tozalash"
+              >
+                ✕
+              </button>
+            )}
+          </div>
+          <select
+            value={kursFiltr}
+            onChange={(e) => setKursFiltr(e.target.value)}
+            className="sm:w-56 px-3 py-2.5 rounded-xl border border-gray-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-[#1f39a1]/30"
+          >
+            <option value="">Barcha kurslar</option>
+            {kurslar.map((k) => (
+              <option key={k} value={k}>
+                {k}
+              </option>
+            ))}
+          </select>
+        </div>
+
         {/* ── Jadval ── */}
         <div className="bg-white rounded-xl shadow-lg overflow-hidden">
           <div className="overflow-x-auto">
@@ -1192,7 +1244,22 @@ export default function Groups() {
             </div>
 
             {/* Ma'lumotlarni filtrlash va chiqarish */}
-            {guruhlar.map((guruh) => (
+            {korinadigan.length === 0 && (qidiruv || kursFiltr) && (
+              <div className="px-4 py-10 text-center text-sm text-gray-500">
+                Hech narsa topilmadi.{" "}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setQidiruv("");
+                    setKursFiltr("");
+                  }}
+                  className="text-[#1f39a1] underline"
+                >
+                  Filtrni tozalash
+                </button>
+              </div>
+            )}
+            {korinadigan.map((guruh) => (
               <div
                 key={guruh.id}
                 className="flex items-center px-4 py-3.5 border-b border-gray-50
