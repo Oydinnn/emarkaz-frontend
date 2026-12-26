@@ -383,7 +383,8 @@ export default function Payments() {
                                   className="text-xs text-purple-600"
                                   title={`${ddmm(r.join_date)} dan darsga kelgan: oydagi ${r.join_planned} ta darsdan ${r.join_left} tasi uchun to'laydi`}
                                 >
-                                  Kech qo'shildi ({r.join_left}/{r.join_planned} dars): −{money(r.join_off)}
+                                  {r.join_from_start ? `Guruh ${ddmm(r.group_start)} da ochilgan` : "Kech qo'shildi"} ({r.join_left}/
+                                  {r.join_planned} dars): −{money(r.join_off)}
                                 </div>
                               )}
                               {r.carry_in > 0 && (
@@ -455,8 +456,10 @@ export default function Payments() {
                               )}
                               {r.join_off > 0 && !r.join_pending && (
                                 <div className="text-xs bg-purple-50 dark:bg-slate-900 border border-purple-200 dark:border-slate-800 rounded-lg px-3 py-2 text-gray-700 dark:text-slate-200">
-                                  <span className="font-semibold text-purple-600">Kech qo'shildi −{money(r.join_off)}</span> ·{" "}
-                                  {ddmm(r.join_date)} dan darsga kelgan: oydagi {r.join_planned} ta darsdan {r.join_left} tasi uchun
+                                  <span className="font-semibold text-purple-600">
+                                    {r.join_from_start ? `Guruh ${ddmm(r.group_start)} da ochilgan` : "Kech qo'shildi"} −{money(r.join_off)}
+                                  </span>{" "}
+                                  · {ddmm(r.join_date)} dan darsga kelgan: oydagi {r.join_planned} ta darsdan {r.join_left} tasi uchun
                                   to'laydi
                                 </div>
                               )}

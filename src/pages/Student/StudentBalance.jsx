@@ -121,7 +121,7 @@ export default function StudentBalance({ url, showAdmin = false }) {
                               r.join_off > 0 &&
                                 (r.join_pending
                                   ? `probniy / hali kelmagan −${fmt(r.join_off)}`
-                                  : `kech qo'shildi (${r.join_left}/${r.join_planned} dars) −${fmt(r.join_off)}`),
+                                  : `${r.join_from_start ? "guruh oy o'rtasida ochilgan" : "kech qo'shildi"} (${r.join_left}/${r.join_planned} dars) −${fmt(r.join_off)}`),
                               r.carry_in > 0 && `o'tgan oydan o'tgan −${fmt(r.carry_in)}`,
                             ]
                               .filter(Boolean)
