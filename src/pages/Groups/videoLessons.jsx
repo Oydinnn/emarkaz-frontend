@@ -33,7 +33,7 @@ function formatDate(dateStr) {
 const getVideoUrl = (filename) => {
   if (!filename) return "";
   const base = import.meta.env.VITE_API_URL?.replace("/api/v1", "") || "http://localhost:3000";
-  return `${base}/files/files/${filename}`;
+  return `${base}/uploads/files/${filename}`;
 };
 
 export default function VideoLessons({ guruh }) {

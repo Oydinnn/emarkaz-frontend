@@ -56,7 +56,7 @@ const formatTimeFirstUz = (isoDate) => {
 const getHomeworkFileUrl = (fileName) => {
   if (!fileName) return "";
   const baseUrl = import.meta.env.VITE_API_URL || "http://localhost:3000/api/v1";
-  return `${baseUrl.replace("/api/v1", "")}/files/files/${fileName}`;
+  return `${baseUrl.replace("/api/v1", "")}/uploads/files/${fileName}`;
 };
 
 const getAnswerFileUrl = (fileName) => {
@@ -83,7 +83,7 @@ const parseHomeworkFiles = (fileValue) => {
 const getVideoUrl = (filename) => {
   if (!filename) return "";
   const base = import.meta.env.VITE_API_URL?.replace("/api/v1", "") || "http://localhost:3000";
-  return `${base}/files/files/${filename}`;
+  return `${base}/uploads/files/${filename}`;
 };
 
 export default function StudentMyGroupLessonHomework() {
