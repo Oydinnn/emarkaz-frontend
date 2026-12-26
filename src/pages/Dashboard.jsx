@@ -4,6 +4,7 @@ import TopFive from "./Rating/TopFive";
 import LastMonthWinners from "./Rating/LastMonthWinners";
 import BirthdayCard from "./BirthdayCard";
 import DebtorsCard from "./DebtorsCard";
+import PendingAnswersCard from "./Groups/PendingAnswersCard";
 import api from "../services/axios";
 import GroupIcon from "@mui/icons-material/Group";
 import SchoolIcon from "@mui/icons-material/School";
@@ -461,6 +462,7 @@ export default function DashboardPage() {
 
         {/* To'lov kutilayotganlar */}
         <DebtorsCard />
+        <PendingAnswersCard base="/groups" />
 
         {/* Tug'ilgan kunlar */}
         <BirthdayCard />

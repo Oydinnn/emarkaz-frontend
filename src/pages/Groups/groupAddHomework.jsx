@@ -2,36 +2,15 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
 import ArrowBackIosNewIcon from "@mui/icons-material/ArrowBackIosNew";
 import CloudUploadOutlinedIcon from "@mui/icons-material/CloudUploadOutlined";
-import FormatBoldIcon from "@mui/icons-material/FormatBold";
-import FormatItalicIcon from "@mui/icons-material/FormatItalic";
-import FormatUnderlinedIcon from "@mui/icons-material/FormatUnderlined";
-import StrikethroughSIcon from "@mui/icons-material/StrikethroughS";
-import FormatQuoteIcon from "@mui/icons-material/FormatQuote";
-import CodeIcon from "@mui/icons-material/Code";
-import FormatListBulletedIcon from "@mui/icons-material/FormatListBulleted";
-import FormatListNumberedIcon from "@mui/icons-material/FormatListNumbered";
-import FormatIndentDecreaseIcon from "@mui/icons-material/FormatIndentDecrease";
-import FormatIndentIncreaseIcon from "@mui/icons-material/FormatIndentIncrease";
-import InsertLinkIcon from "@mui/icons-material/InsertLink";
 import Alert from "@mui/material/Alert";
 import Snackbar from "@mui/material/Snackbar";
 import api from "../../services/axios";
 import DeadlinePicker from "./DeadlinePicker";
+import RichTextEditor from "../../components/RichTextEditor";
+import { htmlToPlain } from "../../components/richTextUtils";
 import { HOMEWORK_FILE_ACCEPT, HOMEWORK_FILE_HINT, checkHomeworkFile, localInputToIso } from "../../utils/homeworkDeadline";
 
-const toolbarIcons = [
-  { label: "B", icon: <FormatBoldIcon fontSize="inherit" /> },
-  { label: "I", icon: <FormatItalicIcon fontSize="inherit" /> },
-  { label: "U", icon: <FormatUnderlinedIcon fontSize="inherit" /> },
-  { label: "S", icon: <StrikethroughSIcon fontSize="inherit" /> },
-  { label: "Quote", icon: <FormatQuoteIcon fontSize="inherit" /> },
-  { label: "Code", icon: <CodeIcon fontSize="inherit" /> },
-  { label: "Bulleted list", icon: <FormatListBulletedIcon fontSize="inherit" /> },
-  { label: "Numbered list", icon: <FormatListNumberedIcon fontSize="inherit" /> },
-  { label: "Indent decrease", icon: <FormatIndentDecreaseIcon fontSize="inherit" /> },
-  { label: "Indent increase", icon: <FormatIndentIncreaseIcon fontSize="inherit" /> },
-  { label: "Link", icon: <InsertLinkIcon fontSize="inherit" /> },
-];
+
 
 export default function GroupAddHomework() {
   const navigate = useNavigate();
@@ -90,7 +69,7 @@ export default function GroupAddHomework() {
     fd.append("lesson_id", selectedLesson);
     fd.append("group_id", id);
     // Ustoz yozgan izoh — vazifa matni; bo'sh bo'lsa mavzu nomi
-    fd.append("title", description.trim() || selectedLessonTitle);
+    fd.append("title", htmlToPlain(description) ? description : selectedLessonTitle);
     fd.append("deadline_mode", deadlineMode);
     if (deadlineMode === "custom") fd.append("deadline", localInputToIso(deadlineCustom));
     if (file) fd.append("file", file);
@@ -157,38 +136,12 @@ export default function GroupAddHomework() {
           </select>
         </label>
 
-        <label className="mb-12 block">
+        <div className="mb-12 block">
           <span className="mb-2 block text-[13px] font-bold text-gray-800 dark:text-white">
             <span className="text-red-500">*</span> Izoh
           </span>
-          <div className="overflow-hidden border border-gray-200 bg-white dark:border-slate-700 dark:bg-slate-900">
-            <div className="flex h-14 flex-wrap items-center gap-x-3 gap-y-1 border-b border-gray-200 bg-[#f0f4ff]/60 px-3 text-[13px] text-gray-800 dark:border-slate-700 dark:bg-slate-700/50 dark:text-blue-400">
-              <button type="button" className="font-bold">H1</button>
-              <button type="button" className="font-bold">H2</button>
-              <button type="button">Sans Serif</button>
-              <span className="text-gray-400">↕</span>
-              <button type="button">Normal</button>
-              <span className="text-gray-400">↕</span>
-              {toolbarIcons.map((item) => (
-                <button
-                  key={item.label}
-                  type="button"
-                  aria-label={item.label}
-                  title={item.label}
-                  className="inline-flex h-5 w-5 items-center justify-center rounded text-[16px] text-gray-700 transition-colors hover:bg-white hover:text-[#1f39a1] dark:text-blue-400 dark:hover:bg-slate-800 dark:hover:text-blue-300"
-                >
-                  {item.icon}
-                </button>
-              ))}
-            </div>
-            <textarea
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="Vazifa matni: nima qilish kerak"
-              className="h-[90px] w-full resize-none bg-white px-3 py-2 text-[13px] text-gray-800 outline-none dark:bg-slate-900 dark:text-white"
-            />
-          </div>
-        </label>
+          <RichTextEditor value={description} onChange={setDescription} placeholder="Vazifa matni: nima qilish kerak" />
+        </div>
 
         <div className="mb-7">
           <span className="mb-2 block text-[13px] font-bold text-gray-800 dark:text-white">

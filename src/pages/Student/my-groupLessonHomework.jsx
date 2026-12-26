@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import RichText from "../../components/RichText";
 import { LATE_PENALTY_PERCENT, TONE_CLS, deadlineOf, lateText, timeLeft, youtubeEmbed, youtubeId } from "../../utils/homeworkDeadline";
 import { useParams, useNavigate } from "react-router-dom";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
@@ -408,9 +409,7 @@ export default function StudentMyGroupLessonHomework() {
                       </span>
                     </div>
 
-                    <p className="text-sm text-gray-700 dark:text-gray-300 whitespace-pre-wrap leading-relaxed">
-                      {homework.title}
-                    </p>
+                    <RichText value={homework.title} className="text-sm text-gray-700 dark:text-gray-300" />
 
                     {parseHomeworkFiles(homework.file).length > 0 && (
                       <div className="mt-4 flex flex-wrap gap-2">

@@ -3,6 +3,8 @@ import { useState } from "react";
 import CloseIcon from "@mui/icons-material/Close";
 import api from "../../services/axios";
 import DeadlinePicker from "./DeadlinePicker";
+import RichTextEditor from "../../components/RichTextEditor";
+import { htmlToPlain, looksLikeHtml } from "../../components/richTextUtils";
 import { HOMEWORK_FILE_ACCEPT, HOMEWORK_FILE_HINT, checkHomeworkFile, deadlineOf, formatDeadline, localInputToIso } from "../../utils/homeworkDeadline";
 
 const errText = (e) => {
@@ -13,7 +15,7 @@ const errText = (e) => {
 function Shell({ title, onClose, children }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={onClose}>
-      <div className="w-full max-w-lg rounded-2xl bg-white p-5 shadow-xl dark:bg-slate-900" onClick={(e) => e.stopPropagation()}>
+      <div className="w-full max-w-2xl rounded-2xl bg-white p-5 shadow-xl dark:bg-slate-900" onClick={(e) => e.stopPropagation()}>
         <div className="mb-4 flex items-center justify-between">
           <h3 className="text-lg font-semibold text-gray-800 dark:text-white">{title}</h3>
           <button onClick={onClose} className="text-gray-400 hover:text-gray-600"><CloseIcon /></button>
@@ -25,7 +27,12 @@ function Shell({ title, onClose, children }) {
 }
 
 export function HomeworkEditModal({ homework, onClose, onSaved }) {
-  const [title, setTitle] = useState(homework.title || "");
+  // Eski oddiy matn: qator ko'chishlari saqlansin
+  const [title, setTitle] = useState(() => {
+    const t = homework.title || "";
+    if (looksLikeHtml(t)) return t;
+    return t.split("\n").map((line) => `<p>${line.replace(/&/g, "&amp;").replace(/</g, "&lt;") || "<br>"}</p>`).join("");
+  });
   const [mode, setMode] = useState("");
   const [custom, setCustom] = useState("");
   const [file, setFile] = useState(null);
@@ -35,10 +42,10 @@ export function HomeworkEditModal({ homework, onClose, onSaved }) {
 
   const save = () => {
     setError("");
-    if (!title.trim()) return setError("Vazifa matnini yozing");
+    if (!htmlToPlain(title)) return setError("Vazifa matnini yozing");
     if (mode === "custom" && !custom) return setError("Muddat sanasini tanlang");
     const fd = new FormData();
-    if (title.trim() !== (homework.title || "")) fd.append("title", title.trim());
+    if (title !== (homework.title || "")) fd.append("title", title);
     if (mode) fd.append("deadline_mode", mode);
     if (mode === "custom") fd.append("deadline", localInputToIso(custom));
     if (file) fd.append("file", file);
@@ -53,12 +60,9 @@ export function HomeworkEditModal({ homework, onClose, onSaved }) {
   return (
     <Shell title="Uyga vazifani tahrirlash" onClose={onClose}>
       <label className="mb-1 block text-[13px] font-bold text-gray-800 dark:text-white">Vazifa matni</label>
-      <textarea
-        value={title}
-        onChange={(e) => setTitle(e.target.value)}
-        rows={4}
-        className="mb-4 w-full rounded-md border border-gray-200 px-3 py-2 text-[13px] outline-none focus:border-[#1f39a1] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-      />
+      <div className="mb-4">
+        <RichTextEditor value={title} onChange={setTitle} minHeight={110} />
+      </div>
       <label className="mb-1 block text-[13px] font-bold text-gray-800 dark:text-white">
         Muddat <span className="font-normal text-gray-500">(hozir: {formatDeadline(deadlineOf(homework))})</span>
       </label>

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import RefreshIcon from "@mui/icons-material/Refresh";
 import api from "../../services/axios";
 import RemindButton from "../Payments/RemindButton";
+import HomeworkReport from "./HomeworkReport";
 
 const money = (n) => `${Number(n || 0).toLocaleString("ru-RU")} so'm`;
 const short = (n) => {
@@ -79,7 +80,7 @@ function Chart({ data }) {
   );
 }
 
-export default function Reports() {
+function FinanceReport() {
   const [month, setMonth] = useState(currentMonth());
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -298,6 +299,23 @@ export default function Reports() {
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+export default function Reports() {
+  const [tab, setTab] = useState("finance");
+  return (
+    <div className="space-y-4">
+      <div className="flex gap-1 border-b border-gray-200 dark:border-slate-800">
+        {[{ k: "finance", t: "Moliya" }, { k: "homework", t: "Uy vazifalar" }].map((x) => (
+          <button key={x.k} onClick={() => setTab(x.k)}
+            className={`-mb-px border-b-2 px-4 py-2 text-sm font-medium ${tab === x.k ? "border-[#1f39a1] text-[#1f39a1] dark:text-blue-300" : "border-transparent text-gray-500"}`}>
+            {x.t}
+          </button>
+        ))}
+      </div>
+      {tab === "finance" ? <FinanceReport /> : <HomeworkReport />}
     </div>
   );
 }

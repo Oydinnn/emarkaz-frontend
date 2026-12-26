@@ -256,7 +256,11 @@ export default function GroupLessons({ guruh }) {
   const location = useLocation();
   const isTeacherPanel = location.pathname.startsWith("/teacher");
   const groupsBase = isTeacherPanel ? "/teacher/groups" : "/groups";
-  const [activeSubTab, setActiveSubTab] = useState("journal");
+  // ?sub=homework kabi havola bilan kelinsa — o'sha bo'lim ochiladi
+  const [activeSubTab, setActiveSubTab] = useState(() => {
+    const sub = new URLSearchParams(window.location.search).get("sub");
+    return SUB_TABS.some((t) => t.key === sub) ? sub : "journal";
+  });
   const [lessons, setLessons] = useState([]);
   const [summary, setSummary] = useState({});
   const [loading, setLoading] = useState(true);
