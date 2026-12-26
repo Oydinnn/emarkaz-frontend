@@ -101,6 +101,9 @@ export default function StudentMyGroupLessonHomework() {
 
   // Homework states
   const [homeworkData, setHomeworkData] = useState(null);
+  // Bir darsda bir nechta vazifa bo'lsa — tanlangani (null: birinchisi)
+  const [selectedHwId, setSelectedHwId] = useState(null);
+  const [hwForLesson, setHwForLesson] = useState(null);
   const [loadingHomework, setLoadingHomework] = useState(false);
   const [submitModalOpen, setSubmitModalOpen] = useState(false);
   const [answerText, setAnswerText] = useState("");
@@ -178,10 +181,13 @@ export default function StudentMyGroupLessonHomework() {
   // 4. Tanlangan dars uchun uy vazifasini yuklash
   useEffect(() => {
     if (!groupId || !selectedLessonId) return;
+    // Dars almashsa — tanlangan vazifa qaytadan birinchisiga
+    const hwId = hwForLesson === selectedLessonId ? selectedHwId : null;
     const fetchHomework = async () => {
       try {
         setLoadingHomework(true);
-        const res = await api.get(`/groups/${groupId}/lessons/${selectedLessonId}/homeworks`);
+        const q = hwId ? `?homework_id=${hwId}` : "";
+        const res = await api.get(`/groups/${groupId}/lessons/${selectedLessonId}/homeworks${q}`);
         setHomeworkData(res.data?.data || null);
       } catch (err) {
         console.error("Homework yuklashda xatolik:", err);
@@ -191,7 +197,12 @@ export default function StudentMyGroupLessonHomework() {
       }
     };
     fetchHomework();
-  }, [groupId, selectedLessonId]);
+  }, [groupId, selectedLessonId, selectedHwId, hwForLesson]);
+
+  const pickHomework = (id) => {
+    setHwForLesson(selectedLessonId);
+    setSelectedHwId(id);
+  };
 
   const getHomework = () => {
     if (!homeworkData) return null;
@@ -225,7 +236,7 @@ export default function StudentMyGroupLessonHomework() {
       });
       
       // Ma'lumotlarni qayta yuklash
-      const res = await api.get(`/groups/${groupId}/lessons/${selectedLessonId}/homeworks`);
+      const res = await api.get(`/groups/${groupId}/lessons/${selectedLessonId}/homeworks?homework_id=${homework.id}`);
       setHomeworkData(res.data?.data || null);
       
       setSubmitModalOpen(false);
@@ -352,6 +363,26 @@ export default function StudentMyGroupLessonHomework() {
                 </div>
               ) : (
                 <div className="space-y-6">
+                  {/* Bir darsda bir nechta vazifa: tanlash */}
+                  {(homeworkData?.all_homeworks?.length ?? 0) > 1 && (
+                    <div className="flex flex-wrap gap-2">
+                      {homeworkData.all_homeworks.map((h) => (
+                        <button
+                          key={h.id}
+                          type="button"
+                          onClick={() => pickHomework(h.id)}
+                          title={h.title}
+                          className={`rounded-lg border px-4 py-2 text-sm font-semibold transition-colors ${
+                            h.id === homework.id
+                              ? "border-[#1f39a1] bg-[#1f39a1] text-white"
+                              : "border-gray-200 bg-white text-[#4a5568] hover:bg-[#f0f4ff] dark:border-slate-700 dark:bg-slate-900 dark:text-gray-300"
+                          }`}
+                        >
+                          {h.index}-vazifa {h.answered ? "✓" : ""}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                   {/* Uyga vazifa Box */}
                   <div className="bg-[#f0f4ff] dark:bg-slate-900/40 p-6 rounded-xl border border-amber-100/60 dark:border-slate-800 relative">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">

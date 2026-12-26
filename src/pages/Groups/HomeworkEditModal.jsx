@@ -3,7 +3,7 @@ import { useState } from "react";
 import CloseIcon from "@mui/icons-material/Close";
 import api from "../../services/axios";
 import DeadlinePicker from "./DeadlinePicker";
-import { deadlineOf, formatDeadline, localInputToIso } from "../../utils/homeworkDeadline";
+import { HOMEWORK_FILE_ACCEPT, HOMEWORK_FILE_HINT, checkHomeworkFile, deadlineOf, formatDeadline, localInputToIso } from "../../utils/homeworkDeadline";
 
 const errText = (e) => {
   const m = e?.response?.data?.message;
@@ -72,7 +72,19 @@ export function HomeworkEditModal({ homework, onClose, onSaved }) {
       <div className="mb-2 flex flex-wrap items-center gap-3 text-[13px]">
         <label className="cursor-pointer rounded-md border border-dashed border-gray-300 px-3 py-1.5 text-[#1f39a1] hover:bg-[#f0f4ff]">
           {file ? file.name : homework.file ? "Faylni almashtirish" : "Fayl biriktirish"}
-          <input type="file" className="hidden" onChange={(e) => { setFile(e.target.files?.[0] || null); setRemoveFile(false); }} />
+          <input
+            type="file"
+            accept={HOMEWORK_FILE_ACCEPT}
+            className="hidden"
+            onChange={(e) => {
+              const f = e.target.files?.[0] || null;
+              const err = checkHomeworkFile(f);
+              setError(err || "");
+              setFile(err ? null : f);
+              setRemoveFile(false);
+              e.target.value = "";
+            }}
+          />
         </label>
         {homework.file && !file && (
           <label className="flex items-center gap-1 text-gray-600">
@@ -81,6 +93,7 @@ export function HomeworkEditModal({ homework, onClose, onSaved }) {
           </label>
         )}
       </div>
+      <p className="text-[12px] text-gray-500">{HOMEWORK_FILE_HINT}</p>
       {error && <div className="mt-2 text-sm text-red-600">{error}</div>}
       <div className="mt-4 flex justify-end gap-2">
         <button onClick={onClose} className="rounded-md border border-gray-200 px-4 py-2 text-[13px] text-gray-700 dark:border-slate-700 dark:text-gray-200">Bekor</button>

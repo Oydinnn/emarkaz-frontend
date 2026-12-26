@@ -17,7 +17,7 @@ import Alert from "@mui/material/Alert";
 import Snackbar from "@mui/material/Snackbar";
 import api from "../../services/axios";
 import DeadlinePicker from "./DeadlinePicker";
-import { localInputToIso } from "../../utils/homeworkDeadline";
+import { HOMEWORK_FILE_ACCEPT, HOMEWORK_FILE_HINT, checkHomeworkFile, localInputToIso } from "../../utils/homeworkDeadline";
 
 const toolbarIcons = [
   { label: "B", icon: <FormatBoldIcon fontSize="inherit" /> },
@@ -42,6 +42,7 @@ export default function GroupAddHomework() {
   const [selectedLesson, setSelectedLesson] = useState("");
   const [description, setDescription] = useState("");
   const [file, setFile] = useState(null);
+  const [fileError, setFileError] = useState("");
   const [deadlineMode, setDeadlineMode] = useState("24h");
   const [deadlineCustom, setDeadlineCustom] = useState("");
   const [loading, setLoading] = useState(false);
@@ -201,15 +202,25 @@ export default function GroupAddHomework() {
           />
         </div>
 
-        <label className="mb-7 flex h-9 w-full cursor-pointer items-center justify-center gap-2 rounded-md border border-dashed border-gray-200 bg-white text-[13px] font-medium text-[#4a5568] transition-colors hover:border-[#1f39a1]/30 hover:bg-[#f0f4ff]/60 hover:text-[#1f39a1] dark:border-slate-700 dark:bg-slate-900 dark:text-gray-400 dark:hover:border-blue-500/30 dark:hover:bg-slate-700/50 dark:hover:text-blue-400">
+        <label className="mb-1 flex h-9 w-full cursor-pointer items-center justify-center gap-2 rounded-md border border-dashed border-gray-200 bg-white text-[13px] font-medium text-[#4a5568] transition-colors hover:border-[#1f39a1]/30 hover:bg-[#f0f4ff]/60 hover:text-[#1f39a1] dark:border-slate-700 dark:bg-slate-900 dark:text-gray-400 dark:hover:border-blue-500/30 dark:hover:bg-slate-700/50 dark:hover:text-blue-400">
           <CloudUploadOutlinedIcon sx={{ fontSize: 16 }} />
           {file ? file.name : "Yuklash"}
           <input
             type="file"
+            accept={HOMEWORK_FILE_ACCEPT}
             className="hidden"
-            onChange={(e) => setFile(e.target.files?.[0] || null)}
+            onChange={(e) => {
+              const f = e.target.files?.[0] || null;
+              const err = checkHomeworkFile(f);
+              setFileError(err || "");
+              setFile(err ? null : f);
+              e.target.value = "";
+            }}
           />
         </label>
+        <p className={`mb-7 text-[12px] ${fileError ? "font-semibold text-red-500" : "text-gray-500"}`}>
+          {fileError || HOMEWORK_FILE_HINT}
+        </p>
 
         <div className="flex justify-end gap-4">
           <button

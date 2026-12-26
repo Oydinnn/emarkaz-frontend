@@ -91,3 +91,22 @@ export function toLocalInput(d) {
 }
 /** datetime-local qiymatini Toshkent vaqti sifatida ISO ga (+05:00) */
 export const localInputToIso = (v) => (v ? `${v}:00+05:00` : "");
+
+// ── Uyga vazifaga biriktiriladigan fayl (backend bilan bir xil qoida) ──
+export const HOMEWORK_FILE_MAX_MB = 10;
+export const HOMEWORK_FILE_ACCEPT = ".jpg,.jpeg,.png,.webp,.gif,.pdf,.doc,.docx";
+export const HOMEWORK_FILE_HINT = `Rasm, PDF yoki Word · ko'pi bilan ${HOMEWORK_FILE_MAX_MB} MB. Video uchun YouTube havolasini qo'ying`;
+const OK_EXT = /\.(jpe?g|png|webp|gif|pdf|docx?)$/i;
+
+/** Xato matni yoki null (fayl to'g'ri) */
+export function checkHomeworkFile(file) {
+  if (!file) return null;
+  if ((file.type || "").startsWith("video/")) {
+    return "Video biriktirib bo'lmaydi. Videoni YouTube'ga yuklab, havolasini vazifa matniga yoki \"Videolar\" bo'limiga qo'ying";
+  }
+  if (!OK_EXT.test(file.name || "")) return "Faqat rasm (JPG, PNG), PDF yoki Word fayl biriktiriladi";
+  if (file.size > HOMEWORK_FILE_MAX_MB * 1024 * 1024) {
+    return `Fayl juda katta: ${(file.size / 1024 / 1024).toFixed(1)} MB. Ko'pi bilan ${HOMEWORK_FILE_MAX_MB} MB`;
+  }
+  return null;
+}
